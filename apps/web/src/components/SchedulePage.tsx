@@ -78,7 +78,7 @@ export function SchedulePage() {
         <div className="sch-stats">
           <div><b>{todo.length}</b>오늘 할 일</div><div><b>{due.length}</b>이번 주 마감</div><div className="warn"><b>{fixes.length}</b>수정 요청</div>
         </div>
-        {[...todo, ...fixes].map((it) => <button key={"s" + it.id} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{STATUS[it.status]} {it.fit === "장애인기업 후 가능" ? "♿ " : ""}{it.title}</button>)}
+        {[...todo, ...fixes].map((it) => <button key={"s" + it.id} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}><ChipText it={it} /></button>)}
         <p className="muted" style={{ margin: "8px 0 0" }}>갈래 필터</p>
         {Object.entries(LANES).map(([l, c]) => (
           <label key={l} style={{ display: "flex", gap: 6, alignItems: "center", color: c, fontWeight: 700 }}>
@@ -113,7 +113,7 @@ export function SchedulePage() {
                 <span className={`sch-num d${d.getDay()}${day === today ? " today" : ""}`}>{d.getDate()}</span>
                 {list.map((it) => (
                   <button key={it.id} type="button" className="sch-chip" style={chipStyle(it)} title={`${it.lane} · ${it.status}`}
-                    onClick={(e) => { e.stopPropagation(); pick(it, day); }}>{STATUS[it.status]} {it.fit === "장애인기업 후 가능" ? "♿ " : ""}{it.title}</button>
+                    onClick={(e) => { e.stopPropagation(); pick(it, day); }}><ChipText it={it} /></button>
                 ))}
               </div>
             );
@@ -165,6 +165,7 @@ export function GgSum({ s }: { s: Sum }) {
   return (
     <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px dashed #cbd5e1" }}>
       {s.note ? <p className="muted">{s.note}</p> : null}
+      {v.level === "참고" && !s.tasks.length ? <p className="muted" style={{ margin: "0 0 6px" }}>계약 공개 자료에는 계약명·부서·업체·금액·계약방법만 나와요. 무슨 일을 했는지는 아래 "지난 낙찰·비슷한 계약"(같은 부서·업체의 이전 건)을 참고하거나 담당 부서에 물어봐야 해요.</p> : null}
       <p style={{ margin: 0 }}><b style={{ background: lc, color: "#fff", borderRadius: 4, padding: "2px 8px" }}>{v.level}</b> {v.why.join(" · ")}</p>
       {v.need?.length ? <p style={{ margin: "4px 0" }}>준비할 것: {v.need.join(", ")}</p> : null}
       {s.facts.length ? <table style={{ marginTop: 8, borderCollapse: "collapse" }}><tbody>
@@ -259,4 +260,11 @@ function Progress({ folder }: { folder: string }) {
       </div>
     </div>
   );
+}
+
+// 칩 글자: 휴대폰에서는 상태 기호·[계약]·"제안 적기 ·" 같은 머리말을 숨기고 제목만 (CSS .sch-ico)
+function ChipText({ it }: { it: Item }) {
+  const pitch = it.title.startsWith("📞 제안 적기 · "), m = it.title.match(/^(\[[^\]]+\]\s*)(.*)$/);
+  return <><span className="sch-ico">{STATUS[it.status]} {it.fit === "장애인기업 후 가능" ? "♿ " : ""}</span>
+    {pitch ? <>📞<span className="sch-ico"> 제안 적기 · </span>{it.title.slice("📞 제안 적기 · ".length)}</> : m ? <><span className="sch-ico">{m[1]}</span>{m[2]}</> : it.title}</>;
 }

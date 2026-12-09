@@ -915,3 +915,26 @@ dd {
 .sch-wide > .sidebar { display: none; }
 .sch-toggle { margin-left: auto; border: 1px solid var(--border); background: #fff; border-radius: 6px; padding: 2px 10px; font-size: 1.05rem; font-weight: 800; }
 .sch-head .sch-toggle { margin-left: 0; }
+
+/* 📱 휴대폰 달력: 구글 캘린더처럼 일정은 한 줄(말줄임), 누르면 상세 */
+@media (max-width: 760px) {
+  .content.sch { padding: 8px 4px; }
+  .sch-head { gap: 6px; }
+  .sch-head h1 { font-size: 1.05rem; }
+  .sch-head .primary-button { padding: 6px 10px; font-size: .8rem; }
+  .sch-dow { padding: 3px 0; font-size: .72rem; }
+  .sch-cell { min-height: 76px; padding: 2px 1px; gap: 2px; }
+  .sch-num { font-size: .72rem; text-align: center; }
+  .sch-num.today { align-self: center; padding: 0 5px; }
+  .sch-chip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; font-size: .6rem; font-weight: 600; padding: 1px 2px; border-radius: 3px; line-height: 1.35; }
+  .sch-detail { width: 100%; }
+  .sch-grid .sch-ico { display: none; }
+  .app-shell > .sidebar { order: 2; }
+}
+
+/* 📅 달력 화면 왼쪽 메뉴: 버튼·안내를 한 줄에 하나씩 가지런히 */
+.app-shell:has(.content.sch) > .sidebar { display: flex; flex-direction: column; gap: 8px; }
+.app-shell:has(.content.sch) > .sidebar .brand-block { margin-bottom: 8px; }
+.app-shell:has(.content.sch) > .sidebar > .secondary-button { width: 100%; text-align: center; text-decoration: none; }
+.sch-logout { position: fixed; right: 8px; bottom: 8px; opacity: .6; font-size: 12px; }
+@media (max-width: 760px) { .sch-logout { position: static; display: block; margin: 12px auto 24px; opacity: .8; } }
