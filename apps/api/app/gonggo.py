@@ -63,6 +63,9 @@ def g2b(key: str) -> tuple[list, str]:
             price = float(b.get("presmptPrce") or b.get("asignBdgtAmt") or 0)
             out.append({"id": f'g2b:{b.get("bidNtceNo")}-{b.get("bidNtceOrd", "")}', "title": name, "date": ymd(b.get("bidClseDt") or b.get("opengDt") or b.get("bidNtceDt")),
                         "link": b.get("bidNtceDtlUrl", ""), "deadline": True, "src": "나라장터",
+                        "f": {"org": b.get("dminsttNm") or b.get("ntceInsttNm"), "no": b.get("bidNtceNo"), "method": b.get("cntrctCnclsMthdNm"), "kind": b.get("srvceDivNm"),
+                              "base": float(b.get("asignBdgtAmt") or price * 1.1), "rate": b.get("sucsfbidLwltRate"), "close": b.get("bidClseDt"),
+                              "person": b.get("ntceInsttOfclNm"), "tel": b.get("ntceInsttOfclTelNo"), "region": "지역제한" if b.get("cmmnSpldmdCorpRgnLmtYn") == "Y" else ""},
                         "memo": f'{b.get("dminsttNm") or b.get("ntceInsttNm")} · 추정 {won(price)} · {b.get("cntrctCnclsMthdNm", "")} · {tier(price)}\n개찰 {b.get("opengDt", "")} · 참가자격(지역·직접생산)은 원문 확인'})
         if page * 500 >= int(body.get("totalCount") or 0): break
         page += 1; time.sleep(0.3)
@@ -105,7 +108,8 @@ def busan_contracts(days: int = 60) -> list:
                 seen.add((dt, name, amt))
                 out.append({"id": "busan:" + (re.search(r"schCtrtacctbookmngno=(\d+)", v[1])[1] if v else no), "title": f"[계약] {name.replace('&#039;', chr(39))}", "date": dt, "deadline": False, "status": "완료",
                             "src": "부산시 수의계약", "link": "https://www.busan.go.kr/depart/" + v[1].replace("&amp;", "&") if v else "https://www.busan.go.kr/depart/abpcontract?schCtrtkindcd=2",
-                            "memo": f"{dept} · {firm} · {amt}원 · {how}\n이 부서·업체가 영업 참고 대상"})
+                            "memo": f"{dept} · {firm} · {amt}원 · {how}\n이 부서·업체가 영업 참고 대상",
+                            "f": {"org": dept, "winner": firm, "win_amt": float(amt.replace(",", "") or 0), "method": how, "close": dt}})
             if old or len(rows) < 10: break
             time.sleep(0.3)
     return out
@@ -171,7 +175,8 @@ def orderplans() -> list:
                     if not m or SKIP.search(name): continue
                     won_ = float(budget.replace(",", "") or 0) * 1000
                     out[no] = {"id": f"plan:{no}", "title": f"[예정] {name}", "date": f"{m[1]}-{int(m[2]):02d}-01", "deadline": False, "src": "부산시 발주계획",
-                               "link": "https://www.busan.go.kr/depart/" + v[1] if v else "https://www.busan.go.kr/depart/orderplans", "memo": f"{org} · 예산 {won(won_)} · {tier(won_ / 1.1)}\n{size} · ☎ {tel} (발주 전 미리 제안)"}
+                               "link": "https://www.busan.go.kr/depart/" + v[1] if v else "https://www.busan.go.kr/depart/orderplans", "memo": f"{org} · 예산 {won(won_)} · {tier(won_ / 1.1)}\n{size} · ☎ {tel} (발주 전 미리 제안)",
+                               "f": {"org": org, "base": won_, "tel": tel, "kind": "발주 예정"}}
                 if len(rows) < 10: break
                 time.sleep(0.3)
     return list(out.values())
@@ -201,7 +206,10 @@ def g2b_contracts(key: str, weeks: int = 4) -> tuple[list, str]:
                     out[c["untyCntrctNo"]] = {"id": f'g2bc:{c["untyCntrctNo"]}', "title": f"[계약] {name}", "date": c.get("cntrctDate") or ymd(c.get("rgstDt")),
                         "deadline": False, "status": "완료", "src": "나라장터 계약", "link": c.get("cntrctDtlInfoUrl", ""),
                         "memo": f'{org} · {firm[3] if len(firm) > 3 else "?"} · {amt:,}원 · {c.get("cntrctCnclsMthdNm", "")}\n'
-                                f'계약 {c.get("cntrctInsttNm", "")} {c.get("cntrctInsttChrgDeptNm", "")} {c.get("cntrctInsttOfclNm", "")} (계약 담당)'}
+                                f'계약 {c.get("cntrctInsttNm", "")} {c.get("cntrctInsttChrgDeptNm", "")} {c.get("cntrctInsttOfclNm", "")} (계약 담당)',
+                        "f": {"org": org, "no": c.get("ntceNo") or c["untyCntrctNo"], "method": c.get("cntrctCnclsMthdNm"), "kind": c.get("bsnsDivNm"),
+                              "period": f'{c.get("cntrctCnclsDate", "")} ~ {c.get("cntrctPrd", "")}', "winner": firm[3] if len(firm) > 3 else "", "win_amt": amt,
+                              "person": f'{c.get("cntrctInsttNm", "")} {c.get("cntrctInsttOfclNm", "")}'.strip(), "tel": c.get("cntrctInsttOfclTelNo"), "close": c.get("cntrctDate")}}
                 if page * 500 >= int(body.get("totalCount") or 0): break
                 time.sleep(0.2)
     return list(out.values()), f"정상 ({len(out)}건)"
