@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 
+import fs from "node:fs";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { pathToFileURL } from "node:url";
 
-const DEFAULT_HIGGSFIELD_BIN = process.env.HIGGSFIELD_BIN || "/opt/homebrew/bin/higgsfield";
+const DEFAULT_HIGGSFIELD_BIN =
+  process.env.HIGGSFIELD_BIN ||
+  (fs.existsSync("/opt/homebrew/bin/higgsfield") ? "/opt/homebrew/bin/higgsfield" : "higgsfield");
 
 const tools = [
   {
@@ -167,6 +171,7 @@ function runCommand(command, args) {
   return new Promise((resolve) => {
     const child = spawn(command, args, {
       env: process.env,
+      shell: process.platform === "win32",
       stdio: ["ignore", "pipe", "pipe"]
     });
     let stdout = "";
@@ -278,7 +283,7 @@ async function serveStdio() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   serveStdio().catch((error) => {
     process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n`);
     process.exitCode = 1;

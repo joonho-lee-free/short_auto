@@ -158,6 +158,7 @@ const updateProjectMock = vi.mocked(updateProject);
 
 describe("App", () => {
   beforeEach(() => {
+    window.location.hash = "#/"; // 첫 화면은 일정 달력이라 쇼츠 화면으로 이동해서 시험
     vi.restoreAllMocks();
     fetchProjectsMock.mockResolvedValue([project]);
     fetchReferenceStateMock.mockResolvedValue(referenceState);
@@ -206,28 +207,32 @@ describe("App", () => {
     cleanup();
   });
 
-  it("does not create a project when the prompt is canceled", async () => {
+  it("does not create a project when the new project form is canceled", async () => {
     const user = userEvent.setup();
-    vi.spyOn(window, "prompt").mockReturnValue(null);
 
     render(<App />);
 
     await screen.findByRole("heading", { name: project.display_name });
-    await user.click(screen.getByRole("button", { name: /New Project/i }));
+    await user.click(screen.getByRole("button", { name: /새 프로젝트/ }));
+    await user.click(screen.getByRole("radio", { name: /자동/ }));
+    await user.click(screen.getByRole("button", { name: "취소" }));
 
+    expect(screen.queryByRole("radio", { name: /자동/ })).not.toBeInTheDocument();
     expect(createProjectMock).not.toHaveBeenCalled();
   });
 
-  it("creates an untitled project when the prompt is blank", async () => {
+  it("creates an untitled project when the project name is blank", async () => {
     const user = userEvent.setup();
-    vi.spyOn(window, "prompt").mockReturnValue("   ");
 
     render(<App />);
 
     await screen.findByRole("heading", { name: project.display_name });
-    await user.click(screen.getByRole("button", { name: /New Project/i }));
+    await user.click(screen.getByRole("button", { name: /새 프로젝트/ }));
+    await user.click(screen.getByRole("radio", { name: /자동/ }));
+    await user.type(screen.getByPlaceholderText("프로젝트 이름"), "   ");
+    await user.click(screen.getByRole("button", { name: /자동 프로젝트 만들기/ }));
 
-    await waitFor(() => expect(createProjectMock).toHaveBeenCalledWith("untitled"));
+    await waitFor(() => expect(createProjectMock).toHaveBeenCalledWith("untitled", "auto"));
     expect(screen.getByRole("heading", { name: "261011_untitled" })).toBeInTheDocument();
   });
 

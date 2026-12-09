@@ -3,9 +3,10 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 function repoRoot() {
-  return path.resolve(new URL("../..", import.meta.url).pathname);
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 }
 
 function defaultNodePath() {
@@ -31,10 +32,12 @@ export function buildMcpServerConfig({ nodePath, serverPath }) {
 }
 
 export function upsertCodexConfig(toml, { nodePath, serverPath }) {
+  const escapedNode = nodePath.replace(/\\/g, "\\\\");
+  const escapedServer = serverPath.replace(/\\/g, "\\\\");
   const block = [
     "[mcp_servers.higgsfield]",
-    `command = "${nodePath}"`,
-    `args = ["${serverPath}"]`,
+    `command = "${escapedNode}"`,
+    `args = ["${escapedServer}"]`,
     "startup_timeout_sec = 120",
     ""
   ].join("\n");
@@ -96,7 +99,7 @@ export function registerHiggsfieldMcp({
   return results;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const results = registerHiggsfieldMcp();
   for (const result of results) {
     process.stdout.write(`${result.state}: ${result.file}\n`);

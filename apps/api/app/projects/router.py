@@ -7,7 +7,16 @@ from typing import Callable
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from app.projects.service import create_project, list_projects, read_project, update_project_title
+from app.projects.service import (
+    create_project,
+    list_projects,
+    read_project,
+    delete_project,
+    rename_all_project_folders,
+    rename_project_folder,
+    update_project_kind,
+    update_project_title,
+)
 
 
 MAX_PROJECT_ID_ATTEMPTS = 1440
@@ -15,6 +24,11 @@ MAX_PROJECT_ID_ATTEMPTS = 1440
 
 class CreateProjectRequest(BaseModel):
     project_title: str = "untitled"
+    kind: str = "auto"  # auto | template | shop
+
+
+class UpdateProjectKindRequest(BaseModel):
+    kind: str
 
 
 class UpdateProjectRequest(BaseModel):
@@ -51,7 +65,7 @@ def create_projects_router(outputs_dir_provider: Callable[[], Path]) -> APIRoute
     def post_project(payload: CreateProjectRequest, outputs: Path = Depends(outputs_dir)):
         for offset in range(MAX_PROJECT_ID_ATTEMPTS):
             try:
-                project = create_project(outputs, payload.project_title, timestamp_id(offset))
+                project = create_project(outputs, payload.project_title, timestamp_id(offset), kind=payload.kind)
                 return _project_response(project)
             except FileExistsError:
                 continue
@@ -59,10 +73,50 @@ def create_projects_router(outputs_dir_provider: Callable[[], Path]) -> APIRoute
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
         raise HTTPException(status_code=409, detail="Could not allocate a unique project_id")
 
+    @router.post("/rename-folders")
+    def post_rename_all(outputs: Path = Depends(outputs_dir)):
+        """📁 모든 프로젝트 폴더 이름을 프로젝트명으로 정리 (YYMMDD_HHMM_프로젝트명)."""
+        result = rename_all_project_folders(outputs)
+        result["projects"] = [project.model_dump() for project in list_projects(outputs)]
+        return result
+
+    @router.post("/{project_id}/rename-folder")
+    def post_rename_folder(project_id: str, outputs: Path = Depends(outputs_dir)):
+        """📁 이 프로젝트 폴더 이름을 지금 프로젝트명에 맞춤."""
+        try:
+            project, old_id = rename_project_folder(outputs, project_id)
+        except (FileNotFoundError, ValueError) as exc:
+            _raise_project_error(exc)
+        return {"project": project.model_dump(), "old_project_id": old_id}
+
     @router.get("/{project_id}")
     def get_project(project_id: str, outputs: Path = Depends(outputs_dir)):
         try:
             project = read_project(outputs, project_id)
+        except (FileNotFoundError, ValueError) as exc:
+            _raise_project_error(exc)
+        return _project_response(project)
+
+    @router.delete("/{project_id}")
+    def remove_project(project_id: str, outputs: Path = Depends(outputs_dir)):
+        """🗑️ 프로젝트 삭제 (폴더는 outputs/_휴지통 으로 이동)."""
+        try:
+            moved_to = delete_project(outputs, project_id)
+        except (FileNotFoundError, ValueError) as exc:
+            _raise_project_error(exc)
+        return {"deleted": project_id, "moved_to": moved_to, "projects": [p.model_dump() for p in list_projects(outputs)]}
+
+    @router.patch("/{project_id}/kind")
+    def patch_project_kind(project_id: str, payload: UpdateProjectKindRequest, outputs: Path = Depends(outputs_dir)):
+        """프로젝트 대분류 바꾸기 (자동 / 수동 / 쇼츠)."""
+        try:
+            project = update_project_kind(outputs, project_id, payload.kind)
+            if payload.kind in ("shop", "template"):
+                # 🛍️ 쇼츠로 바꾸면 쇼핑 캠페인(① 리서치 ~ ⑩ 씬으로)을 같은 이름으로 연결
+                from app.shopping.studio_export import link_project_to_campaign
+
+                link_project_to_campaign(outputs, project_id)
+                project = read_project(outputs, project_id)
         except (FileNotFoundError, ValueError) as exc:
             _raise_project_error(exc)
         return _project_response(project)

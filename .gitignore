@@ -15,6 +15,8 @@ build/
 outputs/*
 !outputs/.gitkeep
 config/local.settings.json
+config/model_pricing.json
+config/custom_styles.json
 assets/reference_voice/*
 assets/bgm/*
 !assets/reference_voice/.gitkeep
@@ -30,3 +32,16 @@ assets/bgm/*
 # Internal docs & prototype references
 docs/
 ref/
+openai_key.txt
+
+# 블로그 자동화 API 키 파일
+키관리/
+
+# 블로그 자동화: 개인 사진과 글 폴더의 사진 복사본
+blog_auto/clients/*/사진/
+blog_auto/clients/*/posts/*/images/
+
+# TourAPI 인증키와 받은 사진
+tour_api_key.txt
+사진/
+tour_photo_api_key.txt

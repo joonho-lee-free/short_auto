@@ -37,6 +37,14 @@ def test_update_project_title(tmp_path: Path):
     assert response.status_code == 200
     assert response.json()["project"]["project_title"] == "변경"
 
+    # 📁 폴더 이름을 바뀐 프로젝트명으로 정리
+    renamed = client.post(f"/api/projects/{project_id}/rename-folder")
+    assert renamed.status_code == 200
+    new_id = renamed.json()["project"]["project_id"]
+    assert new_id.endswith("_변경") and renamed.json()["old_project_id"] == project_id
+    assert client.get(f"/api/projects/{new_id}").status_code == 200
+    assert client.get(f"/api/projects/{project_id}").status_code == 404
+
 
 def test_create_multiple_projects_avoids_timestamp_collision(tmp_path: Path):
     client = TestClient(create_app(repo_root=tmp_path))
@@ -65,8 +73,8 @@ def test_forced_project_timestamp_collision_retries_next_id(tmp_path: Path, monk
 
     assert first.status_code == 200
     assert second.status_code == 200
-    assert first.json()["project"]["project_id"] == "260101_0000"
-    assert second.json()["project"]["project_id"] == "260101_0001"
+    assert first.json()["project"]["project_id"] == "260101_0000_첫_프로젝트"
+    assert second.json()["project"]["project_id"] == "260101_0001_두번째_프로젝트"
     assert attempted_offsets == [0, 0, 1]
 
 

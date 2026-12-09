@@ -163,7 +163,7 @@ pnpm dev
 
 터미널에 다음 로그가 출력되면 정상 기동된 것입니다:
 ```text
-[api] INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+[api] INFO:     Uvicorn running on http://127.0.0.1:8010 (Press CTRL+C to quit)
 [web]   VITE v5.x.x  ready in 250 ms
 [web]   ➜  Local:   http://localhost:5173/
 ```
@@ -233,7 +233,7 @@ pnpm --filter @shorts-auto/web build
 
 ## 9. 트러블슈팅 & FAQ
 
-#### Q1. `ECONNREFUSED 127.0.0.1:8000` 오류가 화면에 나타납니다.
+#### Q1. `ECONNREFUSED 127.0.0.1:8010` 오류가 화면에 나타납니다.
 - **원인:** 백엔드 FastAPI 서버가 켜져 있지 않은 상태입니다.
 - **해결:** `pnpm dev:web` 대신 **`pnpm dev`** 명령어로 백엔드와 프론트엔드를 동시에 실행해 주세요.
 

@@ -6,6 +6,11 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from app.scripts.structured import (
+    format_structured_script,
+    narration_only,
+    scenes_from_payload,
+)
 from app.scripts.models import (
     FINAL_SCRIPT_MAX_LENGTH,
     FinalScriptState,
@@ -223,6 +228,38 @@ Reference script ({reference_script_note}):
 """.strip()
 
 
+# 씬 구조 대본 출력 형식 + TTS 규칙 (최종 대본 확정 / 피드백 수정 / 새 대본 공통)
+SCENE_SCRIPT_SPEC = """Return JSON only with this exact shape:
+{
+  "scenes": [
+    {
+      "title": "씬 제목 (짧게, 예: 전설적인 장인)",
+      "duration": 5,
+      "narration": "이 씬에서 성우가 읽을 한국어 나레이션 (자막에도 그대로 사용)",
+      "character_action": "🖼️ 시작 이미지용: 이 씬을 대표하는 멈춰 있는 한 장면 — 인물·자세·표정·장소·소품·구도·조명·분위기 (한국어, 구체적으로, 움직임 없이)",
+      "camera_action": "🎥 영상용: 그 이미지에서 움직이는 것만 — 카메라 움직임 + 인물·자연의 동작 (예: 작품 클로즈업에서 군중으로 천천히 이동, 장인이 고개를 든다)"
+    }
+  ]
+}
+
+씬 구성 원칙:
+1. ⏱️ 영상 길이는 기본 **30초~1분** (따로 지시가 없으면 반드시 이 범위). 씬 개수: 5~10개. 전체 나레이션 합계는 공백 포함 300~520자 내외.
+2. 한 씬의 나레이션은 1~2문장. 씬 길이(duration)는 4, 5, 6, 8, 10 중에서 나레이션을 1.2배속으로 여유 있게 읽을 수 있는 값으로 고르세요 (대략 1초에 9자).
+3. character_action은 그 씬의 나레이션을 시청자가 1초 만에 이해할 수 있는 장면이어야 하며, 주인공의 외모/복장은 모든 씬에서 일관되게 유지하세요.
+4. camera_action은 한 컷의 이미지에서 출발해 자연스럽게 이어지는 단일 카메라 움직임과 동작으로 쓰세요 (이미지에 이미 있는 장소·조명 묘사는 반복하지 말 것). 앞 씬의 끝 장면과 다음 씬의 시작 장면이 자연스럽게 이어지도록 하세요.
+5. 글자, 자막, 간판 같은 텍스트가 화면에 나오는 연출은 피하세요.
+
+나레이션 낭독 원칙:
+- 말하듯이 자연스럽고 호흡이 살아있는 구어체 문장으로 다듬되, 쉼표(,)와 마침표(.)로 낭독 호흡과 강세를 살리세요.
+
+Strict TTS rules for narration (절대 엄수, narration 필드에만 적용):
+- all numbers are written in Korean pronunciation (e.g. 160억 -> 백육십억, 6,400개 -> 육천사백 개, 6개 -> 여섯 개, 30번 -> 서른 번, 1/25 -> 이십오분의 일, 35kg -> 삼십오 킬로그램, 150m -> 백오십 미터).
+- percent signs are written as 퍼센트 (e.g. 99% -> 구십구 퍼센트).
+- parentheses and brackets are removed.
+- English words and acronyms are written by Korean pronunciation (e.g. AI -> 에이아이, DNA -> 디엔에이).
+- Do not leave percent symbols, Arabic numerals, or English letters in narration."""
+
+
 def build_final_script_prompt(
     selected_candidate: ScriptCandidate,
     feedback: str = "",
@@ -230,26 +267,12 @@ def build_final_script_prompt(
     feedback = feedback.strip()
     feedback_section = feedback if feedback else "No additional feedback."
     return f"""
-Rewrite the selected candidate into one final high-tension, viral Korean narration script ready for TTS.
+Rewrite the selected candidate into one final high-tension, viral Korean Shorts script, split into scenes.
 
-선택된 대본 초안의 탄탄한 팩트, 구체적인 수치(숫자/단위), 체감 비유 환산, 4단계 텐션 구조(후킹-호기심-상태변화-결말보상)를 절대 축소하거나 누락하지 말고 완벽하게 살리면서, 음성 합성(TTS)이 가장 정확하고 감칠맛 나게 읽을 수 있는 최종 낭독 대본으로 다듬으세요.
+선택된 대본 초안의 탄탄한 팩트, 구체적인 수치(숫자/단위), 체감 비유 환산, 4단계 텐션 구조(후킹-호기심-상태변화-결말보상)를 절대 축소하거나 누락하지 말고 완벽하게 살리면서,
+영상 제작에 바로 쓸 수 있도록 **씬 단위 구조 대본**으로 작성하세요.
 
-Return JSON only with this exact shape:
-{{
-  "final_script": "..."
-}}
-
-핵심 원칙:
-1. 분량 유지: 공백 포함 400~520자 내외. 핵심 팩트와 수치, 예시를 절대 생략하지 마세요.
-2. 구어체 리듬감: 말하듯이 자연스럽고 호흡이 살아있는 구어체 문장으로 다듬되, 쉼표(,)와 마침표(.)를 적절히 배치하여 낭독 시 적절한 호흡과 강세를 살리세요.
-
-Strict TTS rules (절대 엄수):
-- all numbers are written in Korean pronunciation (e.g. 160억 -> 백육십억, 6,400개 -> 육천사백 개, 6개 -> 여섯 개, 30번 -> 서른 번, 1/25 -> 이십오분의 일, 35kg -> 삼십오 킬로그램, 150m -> 백오십 미터).
-- percent signs are written as 퍼센트 (e.g. 99% -> 구십구 퍼센트).
-- parentheses and brackets are removed.
-- English words and acronyms are written by Korean pronunciation (e.g. AI -> 에이아이, DNA -> 디엔에이).
-- Do not leave percent symbols, Arabic numerals, or English letters in the final_script.
-- Keep the narration natural, punchy, and ready to read aloud.
+{SCENE_SCRIPT_SPEC}
 
 Selected candidate:
 {_json_for_prompt(selected_candidate)}
@@ -257,6 +280,107 @@ Selected candidate:
 Feedback:
 {feedback_section}
 """.strip()
+
+
+def build_revise_script_prompt(current_script: str, feedback: str) -> str:
+    """현재 씬 구조 대본을 피드백에 맞춰 고칩니다 (구성·흐름은 유지, 요청한 부분 위주로 수정)."""
+    return f"""
+아래 [현재 대본]은 이미 씬 단위로 구성된 한국어 쇼츠 대본입니다.
+[수정 요청]을 정확히 반영해서 대본을 고치세요.
+
+수정 원칙:
+- 요청과 관계없는 씬은 제목·나레이션·주인공 행동·카메라를 가능한 한 그대로 두세요 (이미 만든 이미지·음성을 살리기 위해).
+- 요청이 특정 씬을 가리키면 그 씬만 고치고, 전체 톤/길이/구성 변경 요청이면 전체를 다듬으세요.
+- 씬을 추가하거나 합치거나 지워 달라는 요청이 있으면 그대로 따르세요.
+- 결과는 아래 형식의 전체 대본(모든 씬)으로 반환하세요.
+
+{SCENE_SCRIPT_SPEC}
+
+[현재 대본]
+{current_script.strip()}
+
+[수정 요청]
+{feedback.strip()}
+""".strip()
+
+
+def build_new_script_prompt(instruction: str, reference_analysis: dict | None) -> str:
+    """사용자 지시문(주제/명언/장르)으로 완전히 새로운 씬 구조 대본을 만듭니다. 레퍼런스 흥행 공식을 참조."""
+    analysis_text = ""
+    if reference_analysis:
+        analysis_text = _json_for_prompt(reference_analysis)
+        if len(analysis_text) > 6000:
+            analysis_text = analysis_text[:6000] + "\n..."
+    analysis_section = (
+        f"""[레퍼런스 흥행 공식 분석 - 구조·후킹·텐션 전개만 참조, 소재는 가져오지 말 것]
+{analysis_text}"""
+        if analysis_text
+        else "[레퍼런스 흥행 공식] 별도 분석 없음 - 아래 기본 흥행 공식을 따르세요."
+    )
+    return f"""
+당신은 대한민국 최고의 유튜브 쇼츠 기획자이자 1분 드라마 작가입니다.
+아래 [새 대본 지시문]을 바탕으로 **완전히 새로운 구성의 쇼츠 대본**을 씬 단위로 작성하세요.
+기존 대본이나 레퍼런스의 소재·문장은 재사용하지 말고, 흥행 공식(구조와 리듬)만 참조하세요.
+
+기본 흥행 공식:
+1. 0~3초 후킹: 상식을 깨거나 궁금증을 터뜨리는 첫 문장/장면으로 스크롤을 멈추게 할 것.
+2. 몰입: 주인공이 있는 구체적인 상황과 갈등을 빠르게 보여줄 것 (설명보다 장면).
+3. 반전/전환: 중반에 시청자의 예상을 뒤집는 전환점.
+4. 결말 보상: 지시문의 메시지가 또렷하게 남는 펀치라인으로 마무리, 댓글·공유를 부르는 여운.
+- 드라마/에피소드형 요청이면 한 명의 주인공을 중심으로 장면이 이어지는 짧은 이야기로 구성하고,
+  필요하면 여러 짧은 에피소드를 엮되 하나의 메시지로 수렴시키세요.
+- 지시문에 명언/문장이 있으면 그 메시지가 결말에서 자연스럽게 드러나게 하세요 (그대로 인용해도 좋음).
+
+{analysis_section}
+
+{SCENE_SCRIPT_SPEC}
+
+추가로 JSON 최상위에 "title" (대본 제목, 30자 이내) 필드를 넣어 주세요.
+
+[새 대본 지시문]
+{instruction.strip()}
+""".strip()
+
+
+def build_reference_rewrite_prompt(reference_script: str, extra: str = "") -> str:
+    """🎬 레퍼런스 대본(받아쓰기)의 구조·후킹 공식만 배워, 저작권에 걸리지 않는 50~60초 새 대본 (7~8씬)."""
+    ref = reference_script.strip()
+    if len(ref) > 8000:
+        ref = ref[:8000] + "\n..."
+    extra = extra.strip()
+    extra_section = f"\n[추가 지시]\n{extra}\n" if extra else ""
+    return f"""
+당신은 대한민국 최고의 유튜브 쇼츠 기획자이자 작가입니다.
+아래 [레퍼런스 대본]은 잘 된 쇼츠의 받아쓰기입니다. 다음 순서로 작업하세요.
+
+1. (속으로) 레퍼런스의 구조를 파악하세요: 도입 → 전개(항목·사례) → 전환 → 결말의 흐름, 문장 리듬, 항목 수.
+2. (속으로) 후킹 공식을 뽑으세요: 첫 문장의 유형(상식 깨기·질문·숫자 제시·충격 선언 등), 다음으로 넘기게 만드는 장치, 마지막 여운.
+3. 그 구조와 후킹 공식만 적용해 **완전히 새로운 대본**을 쓰세요.
+
+새 대본 규칙:
+- 첫 씬은 **콜드오픈**: 인사·소개·설명 없이, 가장 강한 장면이나 한 문장으로 바로 시작합니다.
+- 씬 **7~8개**. 영상 길이 **50~60초** (쇼츠 기본 30초~1분을 넘기지 마세요), 나레이션은 **1.4배속**으로 읽습니다 → 전체 나레이션 합계 공백 포함 **500~580자** (1.4배속에서 1초에 약 10자).
+- 한 씬의 나레이션은 1~3문장. duration 은 그 씬 나레이션 글자 수 ÷ 10 을 반올림한 초 (최소 3).
+- **저작권**: 레퍼런스의 문장·표현을 그대로 옮기지 마세요. 예시·비유·숫자·사례·인물은 모두 새로 만들고, 주제와 메시지의 흐름만 참고합니다.
+- "이 내용은 OOO 책 속 내용입니다", "OOO 책에 따르면", "출처는…" 처럼 책·저자·출처를 소개하는 문장은 넣지 마세요.
+- 레퍼런스에 있는 특정 책 제목·저자·채널명·상표도 쓰지 마세요.
+- 마지막 씬은 메시지가 또렷이 남는 한 문장 + 댓글·저장을 부르는 여운으로 끝냅니다.
+{extra_section}
+{SCENE_SCRIPT_SPEC}
+
+추가로 JSON 최상위에 "title" (대본 제목, 30자 이내) 필드를 넣어 주세요.
+(위 씬 구성 원칙의 씬 개수·글자 수·속도보다 이 문서 위쪽의 "새 대본 규칙"이 우선합니다.)
+
+[레퍼런스 대본 — 구조·후킹만 참고, 문장 재사용 금지]
+{ref}
+""".strip()
+
+
+def extract_script_title(payload: dict) -> str:
+    if isinstance(payload, dict):
+        title = str(payload.get("title") or "").strip()
+        return title[:80]
+    return ""
 
 
 def validate_candidate_payload(payload: dict) -> list[ScriptCandidate]:
@@ -297,6 +421,19 @@ def validate_candidate_payload(payload: dict) -> list[ScriptCandidate]:
 
 
 def extract_final_script(payload: dict) -> str:
+    """LLM 응답에서 최종 대본을 꺼냅니다.
+
+    - 새 형식: {"scenes": [...]} -> 씬 구조 대본 텍스트로 변환
+    - 예전 형식: {"final_script": "..."} -> 그대로 사용
+    """
+    if isinstance(payload, dict) and isinstance(payload.get("scenes"), list):
+        scenes = scenes_from_payload(payload["scenes"])
+        if not scenes:
+            raise ValueError("final script scenes must include at least one narration")
+        text = format_structured_script(scenes)
+        if len(text) > FINAL_SCRIPT_MAX_LENGTH:
+            raise ValueError(f"final_script must be at most {FINAL_SCRIPT_MAX_LENGTH} characters")
+        return text
     try:
         return FinalScriptPayload.model_validate(payload).final_script.strip()
     except ValidationError as exc:
@@ -304,6 +441,8 @@ def extract_final_script(payload: dict) -> str:
 
 
 def validate_final_script(script: str) -> TtsValidationResult:
+    """TTS 규칙 검사. 씬 구조 대본이면 나레이션만 검사합니다 (행동/카메라 설명은 낭독하지 않음)."""
+    script = narration_only(script)
     issues: list[str] = []
     if re.search(r"[A-Za-z]", script):
         issues.append("English letters remain")
@@ -321,6 +460,7 @@ def build_final_script_state(
     selected_candidate_id: str,
     feedback: str,
     final_script: str,
+    title: str = "",
 ) -> FinalScriptState:
     final_script = final_script.strip()
     return FinalScriptState(
@@ -328,4 +468,5 @@ def build_final_script_state(
         feedback=feedback.strip(),
         final_script=final_script,
         tts_validation=validate_final_script(final_script),
+        title=title.strip(),
     )

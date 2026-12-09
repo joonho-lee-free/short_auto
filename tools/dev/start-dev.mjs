@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn } from "node:child_process";
+import { pathToFileURL } from "node:url";
 
 export function buildDevProcesses() {
   return [
@@ -30,6 +31,7 @@ export function startDevProcesses(processes = buildDevProcesses()) {
   const children = processes.map((processConfig) => {
     const child = spawn(processConfig.command, processConfig.args, {
       env: process.env,
+      shell: process.platform === "win32",
       stdio: ["ignore", "pipe", "pipe"]
     });
     child.stdout.on("data", (chunk) => prefixOutput(processConfig.name, process.stdout, chunk));
@@ -61,6 +63,6 @@ export function startDevProcesses(processes = buildDevProcesses()) {
   return children;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   startDevProcesses();
 }

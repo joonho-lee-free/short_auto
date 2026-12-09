@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { allowedDurations, CREDIT_LOCKS, formatCredits, type PricingConfig } from "../pricing";
+
 export interface ModelOption {
   readonly id: string;
   readonly name: string;
@@ -104,6 +106,16 @@ export const VIDEO_MODELS: readonly ModelOption[] = [
     iconType: "google"
   },
   {
+    id: "veo3_1_lite",
+    name: "Google Veo 3.1 Lite",
+    provider: "Google DeepMind",
+    description: "Veo 3.1의 저가형: 같은 그림 품질 계열을 더 적은 크레딧으로 (시작 이미지 1장, 4/6/8초)",
+    badge: "Veo 가성비",
+    badgeType: "value",
+    tags: ["저렴한 Veo", "4/6/8초", "시작 1장"],
+    iconType: "google"
+  },
+  {
     id: "seedance_2_0",
     name: "Seedance 2.0",
     provider: "ByteDance",
@@ -193,6 +205,44 @@ interface ModelSelectorModalProps {
   readonly selectedModelId: string;
   readonly onSelect: (modelId: string) => void;
   readonly onClose: () => void;
+  /** 💳 영상 모델 요금표 (video 모드에서 모델별 길이·크레딧 표시) */
+  readonly pricing?: PricingConfig | null;
+  readonly onEditPricing?: () => void;
+}
+
+/** 모델 1개의 길이별 크레딧 표 (4초 ○ / 8초 ○) */
+export function ModelCreditChips({ modelId, pricing }: { readonly modelId: string; readonly pricing: PricingConfig | null }) {
+  const unit = pricing?.unit || "크레딧";
+  const durs = allowedDurations(modelId, pricing);
+  const prices = pricing?.models[modelId]?.durations ?? {};
+  return (
+    <div style={{ display: "flex", gap: "0.3rem", marginTop: "5px", flexWrap: "wrap" }} aria-label="길이별 크레딧">
+      {durs.map((d) => {
+        const v = prices[String(d)];
+        const known = typeof v === "number";
+        return (
+          <span
+            key={d}
+            style={{
+              fontSize: "10.5px",
+              padding: "1px 6px",
+              borderRadius: "4px",
+              background: known ? "rgba(250, 204, 21, 0.14)" : "rgba(148, 163, 184, 0.12)",
+              color: known ? "#fde047" : "#94a3b8",
+              border: known ? "1px solid rgba(250, 204, 21, 0.35)" : "1px dashed rgba(148, 163, 184, 0.4)"
+            }}
+          >
+            💳 {d}초 {known ? `${formatCredits(v as number)}${unit}` : "미설정"}
+          </span>
+        );
+      })}
+      {CREDIT_LOCKS[modelId] !== undefined && (
+        <span style={{ fontSize: "10.5px", padding: "1px 6px", borderRadius: "4px", background: "rgba(34,197,94,0.15)", color: "#86efac", border: "1px solid rgba(34,197,94,0.4)" }}>
+          🔒 {formatCredits(CREDIT_LOCKS[modelId])}{unit} 고정
+        </span>
+      )}
+    </div>
+  );
 }
 
 export function ModelSelectorModal({
@@ -200,7 +250,9 @@ export function ModelSelectorModal({
   mode,
   selectedModelId,
   onSelect,
-  onClose
+  onClose,
+  pricing = null,
+  onEditPricing
 }: ModelSelectorModalProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [tempSelectedId, setTempSelectedId] = useState<string>(selectedModelId);
@@ -398,6 +450,8 @@ export function ModelSelectorModal({
                         ))}
                       </div>
                     )}
+
+                    {mode === "video" && <ModelCreditChips modelId={model.id} pricing={pricing} />}
                   </div>
 
                   <div style={{ color: isSelected ? "#38bdf8" : "#475569", fontSize: "18px", fontWeight: "bold" }}>
@@ -426,6 +480,20 @@ export function ModelSelectorModal({
             <strong style={{ fontSize: "0.95rem", color: "#38bdf8", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>
               {selectedModel ? selectedModel.name : "모델을 선택하세요"}
             </strong>
+            {mode === "video" && (
+              <div style={{ fontSize: "11px", color: "#94a3b8", marginTop: "3px" }}>
+                {pricing?.updated_at ? `요금표 기준일 ${pricing.updated_at}` : "요금표 기준일 미입력"}
+                {onEditPricing && (
+                  <button
+                    type="button"
+                    onClick={onEditPricing}
+                    style={{ marginLeft: "6px", background: "transparent", border: "none", color: "#38bdf8", cursor: "pointer", fontSize: "11px", textDecoration: "underline", padding: 0 }}
+                  >
+                    💳 요금표 편집
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
           <div style={{ display: "flex", gap: "0.5rem", flexShrink: 0 }}>

@@ -21,13 +21,13 @@ export function ReferenceTranscriptPanel({
     <section className="panel" aria-labelledby="transcript-title">
       <div className="section-header">
         <div>
-          <p className="eyebrow">Audio & STT</p>
-          <h2 id="transcript-title">Reference script</h2>
+          <p className="eyebrow">음성 · 받아쓰기</p>
+          <h2 id="transcript-title">레퍼런스 대본</h2>
         </div>
         {hasAudio ? (
-          <span className="state-pill state-pill--succeeded">✓ Audio ready</span>
+          <span className="state-pill state-pill--succeeded">✓ 음성 준비됨</span>
         ) : (
-          <span className="state-pill state-pill--waiting">Audio required</span>
+          <span className="state-pill state-pill--waiting">음성 필요</span>
         )}
       </div>
 
@@ -43,14 +43,14 @@ export function ReferenceTranscriptPanel({
               <span className="spinner-icon">⏳</span> 2. 음성 추출 진행 중...
             </span>
           ) : (
-            "2. Extract Audio"
+            "2. 음성 추출"
           )}
         </button>
         <button
           className={hasAudio ? "primary-button" : "secondary-button"}
           disabled={isAudioBusy || isSttBusy || !hasAudio}
           onClick={onRunStt}
-          title={!hasAudio ? "2. Extract audio를 먼저 실행해주세요" : undefined}
+          title={!hasAudio ? "2. 음성 추출을 먼저 해 주세요" : undefined}
           type="button"
         >
           {isSttBusy ? (
@@ -58,11 +58,11 @@ export function ReferenceTranscriptPanel({
               <span className="spinner-icon">⏳</span> 3. STT 변환 진행 중...
             </span>
           ) : (
-            "3. Run STT"
+            "3. 받아쓰기 (STT)"
           )}
         </button>
       </div>
-      <pre className="script-preview">{referenceScript ?? "Reference script will appear here after STT."}</pre>
+      <pre className="script-preview">{referenceScript ?? "받아쓰기(STT)를 하면 레퍼런스 대본이 여기에 나와요."}</pre>
     </section>
   );
 }

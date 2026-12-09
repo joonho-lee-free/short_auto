@@ -1,0 +1,564 @@
+diff --git a/apps/api/app/production/models.py b/apps/api/app/production/models.py
+index 038b23e..5acda22 100644
+--- a/apps/api/app/production/models.py
++++ b/apps/api/app/production/models.py
+@@ -134,6 +134,7 @@ class VideoSceneItem(BaseModel):
+     still_motion: dict | None = None
+     subtitle_fx: dict | None = None  # 🎬 이 씬만 자막 효과 {animation, highlight_color, auto_highlight} — 없는 항목은 전체 따름
+     emphasis: dict | None = None  # ✨ 화면 강조 문구 {text, pos: top|middle|bottom, color, size} — 합치기 때 이 씬 동안만 입힘
++    card: dict | None = None  # 🏷️ 모션 카드 {type: place|person|slogan, title, sub} — 합치기 때 이 씬 시작에 얹음
+ 
+ 
+ class UpdateSceneStructureRequest(BaseModel):
+diff --git a/apps/api/app/production/motion_cards.py b/apps/api/app/production/motion_cards.py
+new file mode 100644
+index 0000000..eca1267
+--- /dev/null
++++ b/apps/api/app/production/motion_cards.py
+@@ -0,0 +1,65 @@
++"""🏷️ 씬별 모션 카드 (장소 📍 · 인물 👤 · 슬로건 ✨) — 전체 씬 합치기 마지막에 Remotion 으로 얹음.
++
++scene["card"] = {"type": "place" | "person" | "slogan", "title": "광복로 트리축제", "sub": "중구 광복로 · ~1/31"}
++"""
++
++from __future__ import annotations
++
++import json
++import shutil
++import subprocess
++import tempfile
++from pathlib import Path
++
++CARD_TYPES = ("place", "person", "slogan")
++_FONTS = [("Pretendard", 700, "Pretendard-Bold.otf"), ("Pretendard", 800, "Pretendard-ExtraBold.otf"), ("Pretendard", 900, "Pretendard-Black.otf")]
++
++
++def normalize_card(raw) -> dict:
++    raw = raw if isinstance(raw, dict) else {}
++    kind = raw.get("type") if raw.get("type") in CARD_TYPES else "place"
++    title = " ".join(str(raw.get("title") or "").split())[: 14 if kind == "slogan" else 24]
++    return {"type": kind, "title": title, "sub": " ".join(str(raw.get("sub") or "").split())[:40]}
++
++
++def card_events(scenes: list[dict], clip_seconds: list[float]) -> list[dict]:
++    """합치는 순서의 씬들과 각 클립 길이(전환으로 겹친 만큼 뺀 값) → [{type,title,sub,t0,t1}]."""
++    out, t = [], 0.0
++    for sc, secs in zip(scenes, clip_seconds):
++        c = normalize_card(sc.get("card"))
++        if c["title"] and secs > 0:
++            out.append({**c, "t0": round(t, 3), "t1": round(t + secs, 3)})
++        t += max(0.0, secs)
++    return out
++
++
++def cards_sig(scenes: list[dict]) -> str:
++    items = [normalize_card(sc.get("card")) for sc in scenes]
++    return json.dumps(items, sort_keys=True, ensure_ascii=False) if any(c["title"] for c in items) else ""
++
++
++def apply_cards(project_dir: Path, src: Path, dst: Path, duration: float, events: list[dict]) -> bool:
++    """합친 영상 위에 모션 카드를 얹어 dst 로. 카드가 없으면 False."""
++    if not events:
++        return False
++    from app.production.project_settings import get_frame_size
++
++    repo = Path(__file__).resolve().parents[4]
++    width, height = get_frame_size(project_dir)
++    props = {
++        "compositionId": "CardsOverlay", "videoSrc": str(src.resolve()), "cards": events,
++        "durationInFrames": max(24, round(duration * 24)), "width": width, "height": height,
++        "fontsDir": str(repo / "fonts"), "fontFaces": [{"family": f, "weight": w, "file": n} for f, w, n in _FONTS if (repo / "fonts" / n).exists()],
++    }
++    # 한글 폴더 안에서 번들하면 Remotion(node)이 죽음 → 임시 폴더(영문 경로)에 props·스테이징
++    work = Path(tempfile.mkdtemp(prefix="cards_"))
++    props_file = work / "props.json"
++    props_file.write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
++    res = subprocess.run(
++        ["node", str(repo / "apps" / "remotion" / "render.mjs"), f"--props={props_file}", f"--output={dst.resolve()}"],
++        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(repo),
++    )
++    shutil.rmtree(work, ignore_errors=True)
++    if res.returncode != 0 or not dst.exists():
++        raise RuntimeError(f"모션 카드 넣기 실패: {(res.stderr or res.stdout)[-600:]}")
++    return True
+diff --git a/apps/api/app/production/service.py b/apps/api/app/production/service.py
+index baa0bf6..f54a7a6 100644
+--- a/apps/api/app/production/service.py
++++ b/apps/api/app/production/service.py
+@@ -2087,7 +2087,7 @@ def save_studio_scenes_for_project(
+         }
+         # 씬 구조 항목(제목/영상 길이/행동/카메라/스타일)은 순서가 바뀌어도 보존
+         for key in ("title", "video_duration", "character_action", "camera_action", "style_id", "style_hint", "character_ids", "voice_text", "image_model", "image_aspect", "video_model", "use_protagonist", "tts_voice", "voice_role", "voice_speed", "voice_sig", "clip_mode", "clip_name", "merge_voice", "merge_subtitles", "merge_ambient", "ambient_choice",
+-                    "background", "guide_text", "skip", "ref_role", "ref_source", "emphasis", "frame_edit", "start_source", "guide_sel", "shots", "motion_ko", "video_prompt_prev", "sfx", "video_source", "text_fix", "guide_video_secs", "voice_from_video", "motion", "video_choice", "subtitle_fx"):
++                    "background", "guide_text", "skip", "ref_role", "ref_source", "emphasis", "card", "frame_edit", "start_source", "guide_sel", "shots", "motion_ko", "video_prompt_prev", "sfx", "video_source", "text_fix", "guide_video_secs", "voice_from_video", "motion", "video_choice", "subtitle_fx"):
+             if prev_data.get(key) is not None:
+                 scene_dict[key] = prev_data.get(key)
+         new_scenes.append(scene_dict)
+diff --git a/apps/api/app/production/shop_scene_router.py b/apps/api/app/production/shop_scene_router.py
+index 6a80353..84a988c 100644
+--- a/apps/api/app/production/shop_scene_router.py
++++ b/apps/api/app/production/shop_scene_router.py
+@@ -117,6 +117,7 @@ class ShopSceneFieldsRequest(BaseModel):
+     background: str | None = Field(default=None, max_length=400)
+     skip: bool | None = None
+     emphasis: dict | None = None  # ✨ {text, pos, color, size}
++    card: dict | None = None  # 🏷️ {type, title, sub}
+ 
+ 
+ def _ffmpeg_png(src: Path, dest: Path) -> None:
+@@ -481,6 +482,14 @@ def create_shop_scene_router(outputs_dir_provider: Callable[[], Path], settings_
+                     sc["emphasis"] = e
+                 else:
+                     sc.pop("emphasis", None)
++            if body.card is not None:
++                from app.production.motion_cards import normalize_card
++
++                c = normalize_card(body.card)
++                if c["title"]:
++                    sc["card"] = c
++                else:
++                    sc.pop("card", None)
+ 
+         edit_scene(path, scene_id, fn)
+         return state(path, project_id)
+diff --git a/apps/api/app/production/structured_scenes.py b/apps/api/app/production/structured_scenes.py
+index 8af43aa..46128b1 100644
+--- a/apps/api/app/production/structured_scenes.py
++++ b/apps/api/app/production/structured_scenes.py
+@@ -294,7 +294,7 @@ _CARRY_KEYS = ("style_id", "style_hint", "character_ids", "image_model", "image_
+                "last_feedback", "last_image_feedback", "last_video_feedback", "tts_voice", "voice_role", "voice_speed", "clip_mode", "clip_name",
+                "subtitle_cues", "subtitle_cues_narration", "merge_voice", "merge_subtitles", "merge_ambient", "ambient_choice",
+                # 🛍️ 쇼핑 쇼츠에서 넘어온 씬: 배경 · 원본 자막 참고 · 건너뛰기 · 참고 이미지 역할
+-               "background", "guide_text", "skip", "ref_role", "ref_source", "emphasis", "frame_edit", "start_source", "guide_sel", "shots", "motion_ko", "video_prompt_prev", "sfx", "video_source", "text_fix", "guide_video_secs", "voice_from_video", "motion", "video_choice", "subtitle_fx")
++               "background", "guide_text", "skip", "ref_role", "ref_source", "emphasis", "card", "frame_edit", "start_source", "guide_sel", "shots", "motion_ko", "video_prompt_prev", "sfx", "video_source", "text_fix", "guide_video_secs", "voice_from_video", "motion", "video_choice", "subtitle_fx")
+ 
+ 
+ def _visual_key(sc: dict) -> tuple[str, str]:
+@@ -1669,7 +1669,8 @@ def merge_all_scenes(project_dir: Path, use_still_for_missing: bool = True) -> d
+     clip_secs = [svc._get_audio_duration(c) for c in clips]
+     overlap = _join_clips(clips, clip_secs, tmp_out, merge_settings0)
+     # ✨ 씬별 화면 강조 문구: 씬마다 그 씬이 나오는 동안만 (전환 효과로 겹친 만큼 앞당김)
+-    emph = emphasis_events(scenes, [c - overlap for c in clip_secs[:-1]] + clip_secs[-1:] if overlap else clip_secs)
++    emph_secs = [c - overlap for c in clip_secs[:-1]] + clip_secs[-1:] if overlap else clip_secs
++    emph = emphasis_events(scenes, emph_secs)
+     # 🏷️ 대제목 + 위 띠 + 강조 문구 (설정했을 때만)
+     duration = svc._get_audio_duration(tmp_out)
+     titled = tmp_out.with_name("_merging_title.mp4")
+@@ -1677,6 +1678,13 @@ def merge_all_scenes(project_dir: Path, use_still_for_missing: bool = True) -> d
+     if has_title:
+         tmp_out.unlink(missing_ok=True)
+         tmp_out = titled
++    # 🏷️ 씬별 모션 카드 (장소·인물·슬로건) — 맨 위 층
++    from app.production.motion_cards import apply_cards, card_events, cards_sig
++
++    carded = tmp_out.with_name("_merging_cards.mp4")
++    if apply_cards(project_dir, tmp_out, carded, duration, card_events(scenes, emph_secs)):
++        tmp_out.unlink(missing_ok=True)
++        tmp_out = carded
+     shutil.move(str(tmp_out), str(out))
+     merge_settings = read_settings(project_dir)
+     info = {
+@@ -1689,6 +1697,7 @@ def merge_all_scenes(project_dir: Path, use_still_for_missing: bool = True) -> d
+         "band_sig": want_band,
+         "emphasis_sig": emphasis_sig(scenes),
+         "has_emphasis": bool(emph),
++        "cards_sig": cards_sig(scenes),
+         "transition_sig": transition_sig(merge_settings),
+         "still_scenes": [r["scene_id"] for r in report if r["source"] == "still"],
+         "duration": round(svc._get_audio_duration(out), 2),
+@@ -1726,6 +1735,10 @@ def merged_status(project_dir: Path) -> dict:
+         all_sc = {int(sc.get("scene_id", 0)): sc for sc in _read_video_scenes(project_dir)}
+         if info.get("emphasis_sig", "") != emphasis_sig([all_sc[i] for i in ids if i in all_sc]):
+             stale = True  # 씬별 강조 문구가 바뀜
++        from app.production.motion_cards import cards_sig
++
++        if info.get("cards_sig", "") != cards_sig([all_sc[i] for i in ids if i in all_sc]):
++            stale = True  # 씬별 모션 카드가 바뀜
+         from app.production.merge_compose import bottom_band_sig
+ 
+         if info.get("band_sig", "") != bottom_band_sig(project_dir):
+diff --git a/apps/api/app/scripts/generation.py b/apps/api/app/scripts/generation.py
+index 558bedb..6f3bf83 100644
+--- a/apps/api/app/scripts/generation.py
++++ b/apps/api/app/scripts/generation.py
+@@ -243,7 +243,7 @@ SCENE_SCRIPT_SPEC = """Return JSON only with this exact shape:
+ }
+ 
+ 씬 구성 원칙:
+-1. 씬 개수: 6~10개. 전체 나레이션 합계는 공백 포함 400~520자 내외 (약 45~60초).
++1. ⏱️ 영상 길이는 기본 **30초~1분** (따로 지시가 없으면 반드시 이 범위). 씬 개수: 5~10개. 전체 나레이션 합계는 공백 포함 300~520자 내외.
+ 2. 한 씬의 나레이션은 1~2문장. 씬 길이(duration)는 4, 5, 6, 8, 10 중에서 나레이션을 1.2배속으로 여유 있게 읽을 수 있는 값으로 고르세요 (대략 1초에 9자).
+ 3. character_action은 그 씬의 나레이션을 시청자가 1초 만에 이해할 수 있는 장면이어야 하며, 주인공의 외모/복장은 모든 씬에서 일관되게 유지하세요.
+ 4. camera_action은 한 컷의 이미지에서 출발해 자연스럽게 이어지는 단일 카메라 움직임과 동작으로 쓰세요 (이미지에 이미 있는 장소·조명 묘사는 반복하지 말 것). 앞 씬의 끝 장면과 다음 씬의 시작 장면이 자연스럽게 이어지도록 하세요.
+@@ -343,7 +343,7 @@ def build_new_script_prompt(instruction: str, reference_analysis: dict | None) -
+ 
+ 
+ def build_reference_rewrite_prompt(reference_script: str, extra: str = "") -> str:
+-    """🎬 레퍼런스 대본(받아쓰기)의 구조·후킹 공식만 배워, 저작권에 걸리지 않는 1분 10초 새 대본 (8~9씬)."""
++    """🎬 레퍼런스 대본(받아쓰기)의 구조·후킹 공식만 배워, 저작권에 걸리지 않는 50~60초 새 대본 (7~8씬)."""
+     ref = reference_script.strip()
+     if len(ref) > 8000:
+         ref = ref[:8000] + "\n..."
+@@ -359,7 +359,7 @@ def build_reference_rewrite_prompt(reference_script: str, extra: str = "") -> st
+ 
+ 새 대본 규칙:
+ - 첫 씬은 **콜드오픈**: 인사·소개·설명 없이, 가장 강한 장면이나 한 문장으로 바로 시작합니다.
+-- 씬 **8~9개**. 영상 길이 약 **1분 10초**, 나레이션은 **1.4배속**으로 읽습니다 → 전체 나레이션 합계 공백 포함 **680~760자** (1.4배속에서 1초에 약 10자).
++- 씬 **7~8개**. 영상 길이 **50~60초** (쇼츠 기본 30초~1분을 넘기지 마세요), 나레이션은 **1.4배속**으로 읽습니다 → 전체 나레이션 합계 공백 포함 **500~580자** (1.4배속에서 1초에 약 10자).
+ - 한 씬의 나레이션은 1~3문장. duration 은 그 씬 나레이션 글자 수 ÷ 10 을 반올림한 초 (최소 3).
+ - **저작권**: 레퍼런스의 문장·표현을 그대로 옮기지 마세요. 예시·비유·숫자·사례·인물은 모두 새로 만들고, 주제와 메시지의 흐름만 참고합니다.
+ - "이 내용은 OOO 책 속 내용입니다", "OOO 책에 따르면", "출처는…" 처럼 책·저자·출처를 소개하는 문장은 넣지 마세요.
+diff --git a/apps/api/app/scripts/models.py b/apps/api/app/scripts/models.py
+index a2fe82f..67e151a 100644
+--- a/apps/api/app/scripts/models.py
++++ b/apps/api/app/scripts/models.py
+@@ -176,7 +176,7 @@ class NewScriptRequest(BaseModel):
+     mode
+     - "verbatim" (기본): 📋 붙여 넣은 글을 그대로 씬 대본으로 옮김 (나레이션 원문 유지, 빈 칸만 AI가 채움)
+     - "ai": ✍️ 지시문으로 흥행 공식에 맞춰 AI가 새로 씀
+-    - "reference": 🎬 레퍼런스 대본(받아쓰기)의 구조·후킹만 배워 1분 10초 새 대본 (instruction = 추가 지시)
++    - "reference": 🎬 레퍼런스 대본(받아쓰기)의 구조·후킹만 배워 50~60초 새 대본 (instruction = 추가 지시)
+     """
+ 
+     model_config = ConfigDict(extra="forbid")
+diff --git a/apps/remotion/render.mjs b/apps/remotion/render.mjs
+index a281a8b..a2507c9 100644
+--- a/apps/remotion/render.mjs
++++ b/apps/remotion/render.mjs
+@@ -58,8 +58,8 @@ async function main() {
+   };
+ 
+   // 🔤 프로젝트 폰트 폴더(short_auto/fonts)의 자막 글꼴을 public/fonts 로 복사 (컴포지션이 @font-face 로 불러옴)
+-  const faces = rawProps.subtitleStyle?.fontFaces || [];
+-  const fontsDir = rawProps.subtitleStyle?.fontsDir;
++  const faces = rawProps.fontFaces || rawProps.subtitleStyle?.fontFaces || [];
++  const fontsDir = rawProps.fontsDir || rawProps.subtitleStyle?.fontsDir;
+   if (faces.length && fontsDir && fs.existsSync(fontsDir)) {
+     fs.mkdirSync(path.join(stagedPublicDir, "fonts"), { recursive: true });
+     for (const f of faces) {
+@@ -74,10 +74,11 @@ async function main() {
+     publicDir: stagedPublicDir,
+   });
+ 
+-  console.log("[Remotion] Selecting composition 'ShortsVideo'...");
++  const compositionId = rawProps.compositionId || "ShortsVideo";
++  console.log(`[Remotion] Selecting composition '${compositionId}'...`);
+   const composition = await selectComposition({
+     serveUrl: bundleLocation,
+-    id: "ShortsVideo",
++    id: compositionId,
+     inputProps: stagedProps,
+   });
+ 
+diff --git a/apps/remotion/src/MotionCards.tsx b/apps/remotion/src/MotionCards.tsx
+new file mode 100644
+index 0000000..5422899
+--- /dev/null
++++ b/apps/remotion/src/MotionCards.tsx
+@@ -0,0 +1,121 @@
++import React, { useEffect, useState } from "react";
++import {
++  AbsoluteFill, OffthreadVideo, Sequence, continueRender, delayRender, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig,
++} from "remotion";
++
++/** 🏷️ 모션 카드: place = 📍장소(이름+주소) · person = 👤인물(이름+직함) · slogan = 큰 강조 문구 */
++export interface MotionCard {
++  type: "place" | "person" | "slogan";
++  title: string;
++  sub?: string;
++  t0: number; // 초
++  t1: number;
++}
++
++export interface CardsOverlayProps {
++  videoSrc: string;
++  cards: MotionCard[];
++  durationInFrames: number;
++  width?: number;
++  height?: number;
++  fontFaces?: { family: string; weight: number; file: string }[];
++}
++
++const FONT = 'Pretendard, "Malgun Gothic", sans-serif';
++const ACCENT = "#ff4d6d";
++
++// 들어오기(spring) × 나가기(마지막 0.3초 페이드)
++const useInOut = (len: number) => {
++  const frame = useCurrentFrame();
++  const { fps } = useVideoConfig();
++  const enter = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
++  const exit = interpolate(frame, [len - fps * 0.3, len], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
++  return { frame, fps, enter, exit };
++};
++
++const PlaceCard: React.FC<{ c: MotionCard; len: number }> = ({ c, len }) => {
++  const { frame, fps, enter, exit } = useInOut(len);
++  const drop = spring({ frame, fps, config: { damping: 9, stiffness: 160 } }); // 핀이 톡 떨어짐
++  const reveal = spring({ frame: frame - 6, fps, config: { damping: 18 } }); // 글자 상자 밀려 나옴
++  return (
++    <div style={{ position: "absolute", left: 50, top: "15%", display: "flex", alignItems: "center", opacity: exit }}>
++      <svg width="132" height="168" viewBox="0 0 24 30" style={{ transform: `translateY(${(1 - drop) * -260}px)`, filter: "drop-shadow(0 6px 10px rgba(0,0,0,.5))", zIndex: 2 }}>
++        <path d="M12 0C5.4 0 0 5.3 0 11.8 0 20.6 12 30 12 30s12-9.4 12-18.2C24 5.3 18.6 0 12 0z" fill={ACCENT} />
++        <circle cx="12" cy="11.5" r="4.6" fill="#fff" />
++      </svg>
++      <div style={{ overflow: "hidden", marginLeft: -18, clipPath: `inset(0 ${(1 - reveal) * 100}% 0 0)` }}>
++        <div style={{ background: "rgba(255,255,255,.95)", borderRadius: 26, padding: "22px 40px 22px 44px", boxShadow: "0 10px 30px rgba(0,0,0,.35)", fontFamily: FONT }}>
++          <div style={{ fontSize: 82, fontWeight: 900, color: "#111", letterSpacing: -2, whiteSpace: "nowrap" }}>{c.title}</div>
++          {c.sub ? <div style={{ fontSize: 46, fontWeight: 700, color: "#555", marginTop: 4, whiteSpace: "nowrap", opacity: enter }}>{c.sub}</div> : null}
++        </div>
++      </div>
++    </div>
++  );
++};
++
++const PersonCard: React.FC<{ c: MotionCard; len: number }> = ({ c, len }) => {
++  const { enter, exit } = useInOut(len);
++  return (
++    <div style={{ position: "absolute", left: 0, bottom: "30%", display: "flex", opacity: exit, fontFamily: FONT, transform: `translateX(${(enter - 1) * 900}px)` }}>
++      <div style={{ width: 22, background: ACCENT }} />
++      <div style={{ background: "rgba(10,10,20,.82)", padding: "20px 48px 22px 32px" }}>
++        <div style={{ fontSize: 70, fontWeight: 900, color: "#fff", letterSpacing: -2, whiteSpace: "nowrap" }}>{c.title}</div>
++        {c.sub ? <div style={{ fontSize: 40, fontWeight: 700, color: "#ffd166", marginTop: 2, whiteSpace: "nowrap" }}>{c.sub}</div> : null}
++      </div>
++    </div>
++  );
++};
++
++const SloganCard: React.FC<{ c: MotionCard; len: number }> = ({ c, len }) => {
++  const { frame, fps, exit } = useInOut(len);
++  const chars = Array.from(c.title);
++  const size = chars.length > 10 ? 104 : 136;
++  const line = spring({ frame: frame - chars.length * 2 - 4, fps, config: { damping: 20 } });
++  return (
++    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", opacity: exit, fontFamily: FONT, paddingBottom: 240 }}>
++      <div style={{ display: "flex", whiteSpace: "pre" }}>
++        {chars.map((ch, i) => {
++          const s = spring({ frame: frame - i * 2, fps, config: { damping: 10, stiffness: 180 } }); // 한 글자씩 튀어나옴
++          return (
++            <span key={i} style={{
++              display: "inline-block", fontSize: size, fontWeight: 900, color: "#fff", letterSpacing: -3,
++              transform: `translateY(${(1 - s) * 80}px) scale(${0.4 + 0.6 * s})`, opacity: Math.min(1, s * 1.5),
++              WebkitTextStroke: "8px #000", paintOrder: "stroke fill", textShadow: "0 8px 24px rgba(0,0,0,.8)",
++            }}>{ch}</span>
++          );
++        })}
++      </div>
++      <div style={{ height: 12, width: `${line * 60}%`, background: ACCENT, borderRadius: 6, marginTop: 8 }} />
++      {c.sub ? <div style={{ fontSize: 52, fontWeight: 800, color: "#ffd166", marginTop: 18, opacity: line, WebkitTextStroke: "5px #000", paintOrder: "stroke fill" }}>{c.sub}</div> : null}
++    </AbsoluteFill>
++  );
++};
++
++const CARD = { place: PlaceCard, person: PersonCard, slogan: SloganCard };
++
++/** 합친 영상(소리 포함) 위에 모션 카드만 얹는 컴포지션 */
++export const CardsOverlay: React.FC<CardsOverlayProps> = ({ videoSrc, cards, fontFaces = [] }) => {
++  const { fps } = useVideoConfig();
++  const [handle] = useState(() => (fontFaces.length ? delayRender("card fonts") : null));
++  useEffect(() => {
++    if (handle === null) return;
++    Promise.all(fontFaces.map(async (f) => {
++      try {
++        const face = new FontFace(f.family, `url(${staticFile(`fonts/${f.file}`)})`, { weight: String(f.weight) });
++        document.fonts.add(await face.load());
++      } catch (e) { console.warn(`[fonts] ${f.file}`, e); }
++    })).finally(() => continueRender(handle));
++  }, [handle]);
++
++  return (
++    <AbsoluteFill style={{ backgroundColor: "#000" }}>
++      <OffthreadVideo src={staticFile(videoSrc)} style={{ width: "100%", height: "100%" }} />
++      {cards.map((c, i) => {
++        const Comp = CARD[c.type];
++        const from = Math.round((c.t0 + 0.15) * fps);
++        const len = Math.max(fps, Math.round(Math.min(c.t1 - c.t0 - 0.15, 3.5) * fps));
++        return Comp ? <Sequence key={i} from={from} durationInFrames={len}><Comp c={c} len={len} /></Sequence> : null;
++      })}
++    </AbsoluteFill>
++  );
++};
+diff --git a/apps/remotion/src/Root.tsx b/apps/remotion/src/Root.tsx
+index 17269ec..de01769 100644
+--- a/apps/remotion/src/Root.tsx
++++ b/apps/remotion/src/Root.tsx
+@@ -1,6 +1,7 @@
+ import React from "react";
+ import { Composition } from "remotion";
+ import { ShortsComposition } from "./ShortsComposition";
++import { CardsOverlay } from "./MotionCards";
+ import type { ShortsProps } from "./types";
+ 
+ export const RemotionRoot: React.FC = () => {
+@@ -37,6 +38,22 @@ export const RemotionRoot: React.FC = () => {
+           };
+         }}
+       />
++      {/* 🏷️ 합친 영상 위에 모션 카드(장소·인물·슬로건)만 얹기 */}
++      <Composition
++        id="CardsOverlay"
++        component={CardsOverlay as any}
++        durationInFrames={24 * 30}
++        fps={24}
++        width={1080}
++        height={1920}
++        defaultProps={{ videoSrc: "", cards: [], durationInFrames: 24 * 30 }}
++        calculateMetadata={async ({ props }: any) => ({
++          durationInFrames: Math.max(24, props.durationInFrames || 24 * 30),
++          width: props.width || 1080,
++          height: props.height || 1920,
++          props,
++        })}
++      />
+     </>
+   );
+ };
+diff --git a/apps/web/src/api.ts b/apps/web/src/api.ts
+index a8dad82..97db514 100644
+--- a/apps/web/src/api.ts
++++ b/apps/web/src/api.ts
+@@ -728,7 +728,7 @@ export function clearShopReference(projectId: string, sceneId: number): Promise<
+   });
+ }
+ 
+-export function setShopSceneFields(projectId: string, sceneId: number, body: { background?: string; skip?: boolean; emphasis?: { text: string; pos?: string; color?: string; size?: number } }): Promise<ProductionState> {
++export function setShopSceneFields(projectId: string, sceneId: number, body: { background?: string; skip?: boolean; emphasis?: { text: string; pos?: string; color?: string; size?: number }; card?: { type: string; title: string; sub: string } }): Promise<ProductionState> {
+   return request<ProductionState>(`/api/projects/${encodeURIComponent(projectId)}/production/scenes/${sceneId}/shop-fields`, {
+     method: "PUT",
+     body: JSON.stringify(body)
+diff --git a/apps/web/src/components/FinalScriptPanel.tsx b/apps/web/src/components/FinalScriptPanel.tsx
+index 138125e..87a6130 100644
+--- a/apps/web/src/components/FinalScriptPanel.tsx
++++ b/apps/web/src/components/FinalScriptPanel.tsx
+@@ -422,7 +422,7 @@ export function FinalScriptPanel({
+                 </>
+               ) : newMode === "reference" ? (
+                 <>
+-                  위 <b>레퍼런스 대본(받아쓰기)</b>의 구조와 후킹 공식만 배워서, <b>콜드오픈</b>으로 시작하는 <b>약 1분 10초 · 8~9씬</b> 새 대본을 써요 (1.4배속 기준 나레이션 약 700자).
++                  위 <b>레퍼런스 대본(받아쓰기)</b>의 구조와 후킹 공식만 배워서, <b>콜드오픈</b>으로 시작하는 <b>약 50~60초 · 7~8씬</b> 새 대본을 써요 (1.4배속 기준 나레이션 약 540자).
+                   문장·예시·숫자는 모두 새로 쓰고, "OOO 책 속 내용입니다" 같은 출처 소개는 넣지 않아요. 나레이션 · 🖼️ 이미지용 · 🎥 영상용을 씬마다 함께 만들어요.
+                   아래 칸은 <b>추가 지시(선택)</b> — 비워도 돼요.
+                 </>
+@@ -520,7 +520,7 @@ export function FinalScriptPanel({
+                 : newMode === "verbatim"
+                 ? "📋 원문 그대로 씬 대본 만들기"
+                 : newMode === "reference"
+-                ? "🎬 레퍼런스로 새 대본 만들기 (1분 10초 · 8~9씬)"
++                ? "🎬 레퍼런스로 새 대본 만들기 (50~60초 · 7~8씬)"
+                 : "✍️ AI 새 대본 만들기"}
+             </button>
+           </div>
+diff --git a/apps/web/src/components/ProductionPanel.tsx b/apps/web/src/components/ProductionPanel.tsx
+index 86c0525..dc7c1f0 100644
+--- a/apps/web/src/components/ProductionPanel.tsx
++++ b/apps/web/src/components/ProductionPanel.tsx
+@@ -16,6 +16,7 @@ import type { AspectRatio, ImageAspect, ProductionState } from "../types";
+ import { SceneStructureEditor, sceneVideoDuration } from "./SceneStructureEditor";
+ import { SceneReferencePanel } from "./SceneReferencePanel";
+ import { SceneEmphasisEditor } from "./SceneEmphasisEditor";
++import { SceneCardEditor } from "./SceneCardEditor";
+ import { SceneSfxEditor } from "./SceneSfxEditor";
+ import { CharacterCastPanel, Lightbox } from "./CharacterCastPanel";
+ import { SceneCastStrip } from "./SceneCastStrip";
+@@ -1826,6 +1827,16 @@ export function ProductionPanel({
+                         />
+                       )}
+ 
++                      {/* 🏷️ 모션 카드: 장소·인물·슬로건 → 마무리 합치기 때 이 씬 시작에 얹음 */}
++                      {projectId && (
++                        <SceneCardEditor
++                          projectId={projectId}
++                          scene={scene}
++                          disabled={isBusy || isThisImageBusy || isThisVideoBusy}
++                          onUpdated={(next) => onProductionStateChange?.(next)}
++                        />
++                      )}
++
+                       {/* 🔊 효과음: 대사 속 단어에 붙여 씬 합치기 때 섞음 */}
+                       {projectId && (
+                         <SceneSfxEditor
+diff --git a/apps/web/src/components/SceneCardEditor.tsx b/apps/web/src/components/SceneCardEditor.tsx
+new file mode 100644
+index 0000000..8963a26
+--- /dev/null
++++ b/apps/web/src/components/SceneCardEditor.tsx
+@@ -0,0 +1,54 @@
++import { useEffect, useState } from "react";
++
++import { setShopSceneFields } from "../api";
++import type { ProductionState, SceneCard, VideoSceneItem } from "../types";
++
++const TYPES = [
++  { id: "place", label: "📍 장소", title: "예) 광복로 트리축제", sub: "예) 부산 중구 광복로 · ~1/31" },
++  { id: "person", label: "👤 인물", title: "예) 김부산", sub: "예) 광복로 상인회장" },
++  { id: "slogan", label: "✨ 슬로건", title: "예) GOOD for 부산", sub: "작은 글씨 (선택)" },
++] as const;
++
++/** 🏷️ 씬별 모션 카드 — [마무리 합치기] 때 이 씬 시작에 움직이는 카드로 얹음 (비우면 없음) */
++export function SceneCardEditor({ projectId, scene, disabled, onUpdated }: {
++  projectId: string; scene: VideoSceneItem; disabled?: boolean; onUpdated: (next: ProductionState) => void;
++}) {
++  const cur = scene.card ?? null;
++  const [type, setType] = useState<SceneCard["type"]>(cur?.type ?? "place");
++  const [title, setTitle] = useState(cur?.title ?? "");
++  const [sub, setSub] = useState(cur?.sub ?? "");
++  const [msg, setMsg] = useState("");
++  useEffect(() => { setType(cur?.type ?? "place"); setTitle(cur?.title ?? ""); setSub(cur?.sub ?? ""); }, [cur?.type, cur?.title, cur?.sub]);
++
++  async function save(next: Partial<SceneCard>) {
++    const body = { type, title, sub, ...next };
++    if (body.type === (cur?.type ?? "place") && body.title.trim() === (cur?.title ?? "") && body.sub.trim() === (cur?.sub ?? "")) return;
++    try {
++      onUpdated(await setShopSceneFields(projectId, scene.scene_id, { card: body }));
++      setMsg("✅ 저장됨");
++    } catch (e) {
++      setMsg(`⚠️ ${e instanceof Error ? e.message : "저장하지 못했어요"}`);
++    }
++    window.setTimeout(() => setMsg(""), 1500);
++  }
++
++  const t = TYPES.find((x) => x.id === type) ?? TYPES[0];
++  const input = { padding: "5px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: "0.85rem", flex: 1, minWidth: 140 } as const;
++  return (
++    <div style={{ border: "1.5px solid #fecdd3", background: "#fff1f2", borderRadius: 10, padding: "6px 10px", display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
++      <strong style={{ fontSize: "0.85rem", color: "#be123c" }}>🏷️ 모션 카드</strong>
++      {TYPES.map((x) => (
++        <button key={x.id} type="button" disabled={disabled} onClick={() => { setType(x.id); if (title.trim()) void save({ type: x.id }); }}
++          style={{ padding: "2px 9px", borderRadius: 999, fontSize: "0.75rem", fontWeight: 700, cursor: "pointer",
++            border: type === x.id ? "1.5px solid #e11d48" : "1px solid #cbd5e1", background: type === x.id ? "#ffe4e6" : "#fff" }}>{x.label}</button>
++      ))}
++      <span style={{ fontSize: "0.72rem", color: "#64748b" }}>합치기 때 이 씬 시작에 나와요 · 비우면 없음 {msg}</span>
++      <div style={{ display: "flex", gap: 6, width: "100%" }}>
++        <input value={title} maxLength={24} disabled={disabled} placeholder={t.title} style={input}
++          onChange={(e) => setTitle(e.target.value)} onBlur={() => void save({ title })} />
++        <input value={sub} maxLength={40} disabled={disabled} placeholder={t.sub} style={input}
++          onChange={(e) => setSub(e.target.value)} onBlur={() => void save({ sub })} />
++      </div>
++    </div>
++  );
++}
+diff --git a/apps/web/src/types.ts b/apps/web/src/types.ts
+index 4d909a1..47e8c4f 100644
+--- a/apps/web/src/types.ts
++++ b/apps/web/src/types.ts
+@@ -277,6 +277,8 @@ export interface VideoSceneItem {
+   readonly skip?: boolean;
+   /** ✨ 화면 강조 문구 — 합치기 때 이 씬이 나오는 동안만 화면에 입힘 */
+   readonly emphasis?: SceneEmphasis | null;
++  /** 🏷️ 모션 카드 — 합치기 때 이 씬 시작에 얹음 */
++  readonly card?: SceneCard | null;
+   /** 🔊 효과음 — 대사 속 단어에 붙음 */
+   readonly sfx?: readonly SceneSfx[] | null;
+   readonly sfx_resolved?: readonly SceneSfxResolved[] | null;
+@@ -461,6 +463,12 @@ export interface VoiceRole {
+   readonly instructions: string;
+ }
+ 
++export interface SceneCard {
++  readonly type: "place" | "person" | "slogan";
++  readonly title: string;
++  readonly sub: string;
++}
++
+ export interface SceneEmphasis {
+   readonly text: string;
+   readonly pos: "top" | "middle" | "bottom";

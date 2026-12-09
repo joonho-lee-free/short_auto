@@ -1,0 +1,151 @@
+"""📅 일정 달력: 운영/일정.json 하나에 저장 + 운영/YYYY-MM/N주차 콘텐츠 폴더를 읽어 상태 자동 반영."""
+import json, os, re, threading, time, uuid
+from datetime import date
+from pathlib import Path
+from fastapi import APIRouter, Body, HTTPException
+from fastapi import Request
+from fastapi.responses import FileResponse, Response
+
+RANK = {"계획": 0, "제작 중": 1, "승인 대기": 2, "수정 요청": 2, "승인": 3, "완료": 4}
+VIDEO = {".mp4", ".mov"}
+
+
+def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter:
+    ops = root / "운영"
+    outputs = outputs or root / "outputs"
+    store = ops / "일정.json"
+    r = APIRouter(prefix="/api/schedule")
+
+    def load() -> dict:
+        return json.loads(store.read_text("utf-8")) if store.exists() else {}
+
+    def save(d: dict):
+        ops.mkdir(exist_ok=True)
+        store.write_text(json.dumps(d, ensure_ascii=False, indent=1), "utf-8")
+
+    def scan() -> dict:
+        """기획.md 일정표(| 12/9 (수) | 제목 | 형식 | 폴더 |) + 폴더 안 파일로 콘텐츠 일정을 만든다."""
+        out = {}
+        for plan in ops.glob("*-*/*주차/*기획.md"):
+            year = int(plan.parent.parent.name[:4])
+            for m, d, title, kind, folder in re.findall(r"^\|\s*(\d+)/(\d+)[^|]*\|([^|]+)\|([^|]+)\|\s*([^|\s]+)\s*\|", plan.read_text("utf-8"), re.M):
+                f = plan.parent / folder
+                files = [p for p in f.rglob("*") if p.is_file()] if f.is_dir() else []
+                videos = sorted((p for p in files if p.suffix.lower() in VIDEO), key=lambda p: p.name != "final.mp4")  # final.mp4 먼저
+                auto = "승인 대기" if videos else "제작 중" if any(p.name == "대본.md" for p in files) else "계획"
+                iid = "content:" + f.relative_to(root).as_posix()
+                out[iid] = {"id": iid, "title": title.strip(), "lane": "콘텐츠", "date": date(year, int(m), int(d)).isoformat(),
+                            "status": auto, "memo": kind.strip(), "folder": f.relative_to(root).as_posix(), "auto": True,
+                            "video": videos[0].relative_to(root).as_posix() if videos else ""}
+        return out
+
+    gonggo_file = ops / "공공" / "공고.json"
+    cache: dict = {}
+
+    def gonggo() -> dict:  # app/gonggo.py 가 모은 공고·계약 → 공공·나라장터 갈래 (6시간마다 자동 수집)
+        d = json.loads(gonggo_file.read_text("utf-8")) if gonggo_file.exists() else {}
+        return {k: {"status": "계획", **v, "lane": "공공·나라장터", "auto": True} for k, v in d.get("items", {}).items() if not v.get("hide")}
+
+    def refresh():
+        from app.gonggo import collect
+        try: collect(root)
+        except Exception as e: print("공고 수집 실패:", e)
+
+    def loop():
+        time.sleep(20)
+        while True:
+            refresh(); time.sleep(6 * 3600)
+    if "PYTEST_CURRENT_TEST" not in os.environ: threading.Thread(target=loop, daemon=True).start()
+
+    @r.get("/gonggo")
+    def gonggo_status():
+        d = json.loads(gonggo_file.read_text("utf-8")) if gonggo_file.exists() else {}
+        return {"updated": d.get("updated", ""), "status": d.get("status", {})}
+
+    @r.get("/gonggo/summary")
+    def gonggo_summary(id: str):  # 요약 칸: 원문을 읽어 핵심·참가자격·첨부·지난 낙찰 (한 번 읽으면 기억)
+        from app.gonggo import summary
+        if id not in cache:
+            it = gonggo().get(id)
+            if not it: raise HTTPException(404, "공고를 찾을 수 없어요")
+            try: cache[id] = summary(it, root)
+            except Exception as e: raise HTTPException(502, f"원문을 못 읽었어요: {e}")
+        return cache[id]
+
+    @r.post("/gonggo/refresh")
+    def gonggo_refresh():
+        refresh(); return gonggo_status()
+
+    @r.get("")
+    def items():
+        saved, auto = load(), scan()
+        res = []
+        for iid, a in auto.items():  # 자동 상태와 직접 바꾼 상태 중 더 나아간 쪽 (같으면 직접 바꾼 쪽)
+            s = saved.get(iid, {})
+            st = s.get("status") if RANK.get(s.get("status"), -1) >= RANK[a["status"]] else a["status"]
+            res.append({**a, **s, "status": st})
+        g = gonggo()
+        from app.sales import pitch_items  # 영업 대상 부서의 '제안 적기' 칩
+        g.update(pitch_items(root))
+        res += [{**a, **saved.get(k, {})} for k, a in g.items()]
+        res += [v for k, v in saved.items() if k not in auto and k not in g and not k.startswith(("content:", "g2b:", "g2bc:", "ag:", "momo:", "busan:", "plan:", "biz:", "bto:", "bipa:", "sales:"))]
+        return res
+
+    @r.put("/{iid:path}")
+    def upsert(iid: str, patch: dict = Body(...)):
+        d = load()
+        if iid == "new": iid = uuid.uuid4().hex[:8]
+        d[iid] = {**d.get(iid, {}), **patch, "id": iid}
+        save(d); return d[iid]
+
+    @r.delete("/{iid:path}")
+    def remove(iid: str):
+        d = load(); d.pop(iid, None); save(d); return {"ok": True}
+
+    @r.get("/video")
+    def video(path: str, request: Request):  # 브라우저 안에서 재생 (구간 요청 지원이라 폰에서도 넘겨 보기 가능)
+        p = (root / path).resolve()
+        if root.resolve() not in p.parents or p.suffix.lower() not in VIDEO or not p.is_file(): raise HTTPException(404, "영상이 없어요")
+        m = re.match(r"bytes=(\d*)-(\d*)", request.headers.get("range", ""))
+        if not m: return FileResponse(p, headers={"Accept-Ranges": "bytes"})
+        size = p.stat().st_size  # 아이폰 사파리는 구간(206) 응답이 있어야 재생됨
+        a = int(m[1] or 0); b = min(int(m[2]) if m[2] else size - 1, a + 4_000_000, size - 1)
+        with p.open("rb") as fh: fh.seek(a); data = fh.read(b - a + 1)
+        return Response(data, 206, media_type="video/mp4", headers={"Content-Range": f"bytes {a}-{b}/{size}", "Accept-Ranges": "bytes"})
+
+    @r.post("/open")
+    def open_folder(folder: str = Body(..., embed=True)):
+        p = (root / folder).resolve()
+        if root.resolve() not in p.parents or not p.is_dir(): raise HTTPException(400, "폴더가 없어요")
+        os.startfile(p)  # 서버 PC 화면에서 탐색기가 열림
+        return {"ok": True}
+
+    @r.get("/progress")
+    def progress(folder: str):
+        """📊 제작 과정: 운영 폴더 이름(1_빛축제3곳 → 빛축제3곳)으로 쇼츠오토 프로젝트를 찾아 단계·씬별 결과를 보여 줌."""
+        key = Path(folder).name.split("_", 1)[-1]
+        cands = [d for d in outputs.glob(f"*_{key}") if (d / "project.json").is_file()]
+        if not cands: return {"project": "", "steps": [], "pct": 0, "scenes": []}
+        d = max(cands, key=lambda x: x.stat().st_mtime)
+        sc = d / "scenes"
+        try: n = len(json.loads((d / "video_scenes.json").read_text("utf-8")))
+        except Exception: n = len(list(sc.glob("scene_*_voice.wav")))
+        has = lambda i, suf: (sc / f"scene_{i:02d}_{suf}").is_file()
+        ids = range(1, n + 1)
+        merged = sc / "all_scenes_merged.mp4"
+        prog = json.loads((sc / "_progress.json").read_text("utf-8")) if (sc / "_progress.json").is_file() else {}
+        running = prog.get("pct", 100) < 100 and time.time() - prog.get("at", 0) < 900
+        final = [p for p in (root / folder).glob("*.mp4")]
+        steps = [["대본", int((d / "final_script.md").is_file()), 1],
+                 ["사진", sum(has(i, "start.png") for i in ids), n],
+                 ["나레이션", sum(has(i, "voice.wav") for i in ids), n],
+                 ["움직임", sum(has(i, "video.mp4") for i in ids), n],
+                 ["합치기", prog["pct"] if running else 100 * merged.is_file(), 100],
+                 ["완성 영상", int(bool(final) and merged.is_file() and max(p.stat().st_mtime for p in final) >= merged.stat().st_mtime), 1]]
+        steps = [{"name": a, "done": b, "total": c} for a, b, c in steps]
+        url = lambda i: f"/api/projects/{d.name}/production/scenes/scene_{i:02d}_start.png?t={int((sc / f'scene_{i:02d}_start.png').stat().st_mtime)}"
+        return {"project": d.name, "steps": steps, "now": prog.get("label") if running else "",
+                "pct": round(sum(s["done"] / max(s["total"], 1) for s in steps) / len(steps) * 100),
+                "scenes": [{"n": i, "img": url(i) if has(i, "start.png") else "", "voice": has(i, "voice.wav"), "video": has(i, "video.mp4")} for i in ids]}
+
+    return r

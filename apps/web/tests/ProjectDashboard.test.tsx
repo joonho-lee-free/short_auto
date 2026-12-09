@@ -61,7 +61,11 @@ describe("ProjectDashboard", () => {
 
     render(
       <ProjectDashboard
-        onCreateProject={() => events.push("create")}
+        isShoppingMode={false}
+        onCreateProject={async (kind, title) => {
+          events.push(`create:${kind}:${title}`);
+        }}
+        onOpenShopping={() => undefined}
         onSelectProject={(selectedProject) => events.push(selectedProject.project_id)}
         projects={[project]}
         selectedProjectId={project.project_id}
@@ -69,32 +73,38 @@ describe("ProjectDashboard", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Projects" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /New Project/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /261011_테스트 쇼츠/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /새 프로젝트/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /테스트 쇼츠/ })).toBeInTheDocument();
+    expect(screen.getByTitle(project.display_name)).toHaveTextContent(project.project_title);
 
-    await user.click(screen.getByRole("button", { name: /New Project/i }));
-    await user.click(screen.getByRole("button", { name: /261011_테스트 쇼츠/i }));
+    await user.click(screen.getByRole("button", { name: /새 프로젝트/ }));
+    await user.click(screen.getByRole("radio", { name: /자동/ }));
+    await user.click(screen.getByRole("button", { name: /자동 프로젝트 만들기/ }));
+    await user.click(screen.getByRole("button", { name: /테스트 쇼츠/ }));
 
-    expect(events).toEqual(["create", "261011_2130"]);
+    expect(events).toEqual(["create:auto:untitled", "261011_2130"]);
   });
 
   it("marks the selected project as the current page", () => {
     const selectedProject = {
       ...project,
       project_id: "261011_2200",
+      project_title: "선택한 쇼츠",
       display_name: "261011_선택한 쇼츠"
     };
 
     render(
       <ProjectDashboard
-        onCreateProject={() => undefined}
+        isShoppingMode={false}
+        onCreateProject={async () => undefined}
+        onOpenShopping={() => undefined}
         onSelectProject={() => undefined}
         projects={[project, selectedProject]}
         selectedProjectId={selectedProject.project_id}
       />
     );
 
-    expect(screen.getByRole("button", { name: /261011_선택한 쇼츠/i })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: /261011_테스트 쇼츠/i })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("button", { name: /선택한 쇼츠/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: /테스트 쇼츠/ })).not.toHaveAttribute("aria-current");
   });
 });

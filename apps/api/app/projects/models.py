@@ -8,6 +8,11 @@ from pydantic import BaseModel, Field
 
 StepName = Literal["Reference", "STT", "Analysis", "Candidates", "Script", "Production", "Render"]
 StepState = Literal["waiting", "running", "succeeded", "failed"]
+# 프로젝트 대분류: auto = ⚡ 자동 워크플로우, template = 🧩 쇼츠 템플릿(Higgsfield Marketing Studio), shop = 🛍️ 쇼핑 쇼츠
+# (예전 manual = 🎬 수동 스튜디오는 없어짐 — 예전 수동 프로젝트는 자동으로 열림)
+ProjectKind = Literal["auto", "template", "shop"]
+PROJECT_KINDS: tuple[str, ...] = ("auto", "template", "shop")
+CAMPAIGN_KINDS: tuple[str, ...] = ("shop", "template")  # ① 리서치 ~ ⑤ 기획(쇼핑 캠페인)을 같이 쓰는 분류
 
 
 WORKFLOW_STEPS: list[StepName] = [
@@ -31,6 +36,8 @@ class Project(BaseModel):
     project_id: str
     project_title: str
     display_name: str
+    kind: ProjectKind = "auto"
+    campaign_id: Optional[str] = None  # 🛍️ 쇼츠: 연결된 쇼핑 캠페인 (shopping_link.json)
     created_at: str
     updated_at: str
     current_step: StepName = "Reference"

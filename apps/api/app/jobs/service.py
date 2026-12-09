@@ -17,6 +17,15 @@ def append_job(
     command: str | None = None,
 ) -> JobRecord:
     project = read_project(outputs_dir, project_id)
+    # 동일 job_type의 이전 'running' 또 'failed' 잔여 작업 정리 (중복 running/failed 표시 방지)
+    cleaned_history: list[dict] = []
+    for raw_job in project.job_history:
+        existing = JobRecord.model_validate(raw_job)
+        if existing.job_type == job_type and existing.state in ("running", "failed"):
+            continue
+        cleaned_history.append(existing.model_dump())
+    project.job_history = cleaned_history
+
     job = JobRecord(
         job_type=job_type,
         label=label,

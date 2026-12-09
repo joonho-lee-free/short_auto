@@ -23,11 +23,11 @@ describe("ReferenceTranscriptPanel", () => {
       />
     );
 
-    expect(screen.getByText("Audio required")).toBeInTheDocument();
-    const sttButton = screen.getByRole("button", { name: /Run STT/i });
+    expect(screen.getByText("음성 필요")).toBeInTheDocument();
+    const sttButton = screen.getByRole("button", { name: /받아쓰기/ });
     expect(sttButton).toBeDisabled();
 
-    const extractButton = screen.getByRole("button", { name: /Extract audio/i });
+    const extractButton = screen.getByRole("button", { name: /음성 추출/ });
     await user.click(extractButton);
     expect(onExtractAudio).toHaveBeenCalled();
 
@@ -44,7 +44,7 @@ describe("ReferenceTranscriptPanel", () => {
       />
     );
 
-    expect(screen.getByText("✓ Audio ready")).toBeInTheDocument();
+    expect(screen.getByText("✓ 음성 준비됨")).toBeInTheDocument();
     expect(screen.getByText("첫 문장입니다.")).toBeInTheDocument();
     expect(sttButton).not.toBeDisabled();
 

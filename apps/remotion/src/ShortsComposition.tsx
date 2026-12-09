@@ -1,5 +1,5 @@
-import React from "react";
-import { AbsoluteFill, Audio, OffthreadVideo, staticFile } from "remotion";
+import React, { useEffect, useState } from "react";
+import { AbsoluteFill, Audio, OffthreadVideo, continueRender, delayRender, staticFile } from "remotion";
 import { Subtitles } from "./Subtitles";
 import { TitleOverlay } from "./TitleOverlay";
 import type { ShortsProps } from "./types";
@@ -19,11 +19,30 @@ export const ShortsComposition: React.FC<ShortsProps> = ({
   bgmSrc,
   bgmVolume = 0.15,
   subtitles,
+  subtitleStyle,
   title,
 }) => {
   const resolvedVideo = resolveMediaSrc(videoSrc);
   const resolvedAudio = resolveMediaSrc(audioSrc);
   const resolvedBgm = resolveMediaSrc(bgmSrc);
+
+  // 🔤 프로젝트 폰트 폴더 글꼴을 불러온 뒤에 렌더링 (안 그러면 첫 프레임이 기본 글꼴로 찍힘)
+  const faces = subtitleStyle?.fontFaces ?? [];
+  const [fontHandle] = useState(() => (faces.length ? delayRender("project fonts") : null));
+  useEffect(() => {
+    if (fontHandle === null) return;
+    Promise.all(
+      faces.map(async (f) => {
+        try {
+          const face = new FontFace(f.family, `url(${staticFile(`fonts/${f.file}`)})`, { weight: String(f.weight) });
+          await face.load();
+          document.fonts.add(face);
+        } catch (err) {
+          console.warn(`[fonts] ${f.file} 불러오기 실패`, err);
+        }
+      })
+    ).finally(() => continueRender(fontHandle));
+  }, [fontHandle]);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#000000" }}>
@@ -46,7 +65,7 @@ export const ShortsComposition: React.FC<ShortsProps> = ({
       {resolvedBgm ? <Audio src={resolvedBgm} volume={bgmVolume} loop /> : null}
 
       {/* 4. 고화질 볼드 숏폼 자막 레이어 */}
-      <Subtitles subtitles={subtitles} />
+      <Subtitles subtitles={subtitles} subtitleStyle={subtitleStyle} />
 
       {/* 5. 0~2초 오프닝 타이틀 오버레이 레이어 */}
       <TitleOverlay title={title} />

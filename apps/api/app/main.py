@@ -13,8 +13,19 @@ from app.references.audio import extract_reference_audio
 from app.references.openai_clients import OpenAIAnalysisClient, OpenAITranscriptionClient
 from app.references.router import create_references_router
 from app.production.router import create_production_router
+from app.production.pricing_router import create_pricing_router
+from app.production.subtitle_export_router import create_subtitle_export_router
+from app.production.scene_finish_router import create_scene_finish_router
+from app.production.shop_scene_router import create_shop_scene_router
+from app.production.sfx_router import create_sfx_router
+from app.production.still_motion_router import create_still_motion_router
+from app.production.clip_room_router import create_clip_room_router
+from app.production.template_router import create_template_router
+from app.production.style_convert_router import create_style_convert_router
+from app.production.fonts_router import create_fonts_router
 from app.references.youtube import YouTubeClient
 from app.scripts.router import create_scripts_router
+from app.shopping.router import create_shopping_router
 
 
 def create_app(
@@ -48,6 +59,12 @@ def create_app(
     def health():
         return {"ok": True}
 
+    @app.get("/api/version")
+    def api_version():
+        from app.version import API_VERSION
+
+        return {"api_version": API_VERSION}
+
     @app.get("/api/settings/status")
     def settings_status():
         return {
@@ -76,6 +93,39 @@ def create_app(
     )
     app.include_router(create_scripts_router(outputs_dir_provider, settings_provider, analysis_client_factory))
     app.include_router(create_production_router(outputs_dir_provider, settings_provider))
+
+    def repo_root_provider() -> Path:
+        return root
+
+    app.include_router(create_pricing_router(repo_root_provider, outputs_dir_provider, settings_provider))
+    app.include_router(create_subtitle_export_router(outputs_dir_provider))
+    app.include_router(create_scene_finish_router(outputs_dir_provider, settings_provider))
+    app.include_router(create_shop_scene_router(outputs_dir_provider, settings_provider))
+    app.include_router(create_sfx_router(outputs_dir_provider, settings_provider))
+    app.include_router(create_still_motion_router(outputs_dir_provider, settings_provider))
+    app.include_router(create_clip_room_router(outputs_dir_provider, settings_provider))
+    app.include_router(create_template_router(outputs_dir_provider, settings_provider))
+    app.include_router(create_style_convert_router(repo_root_provider, settings_provider))
+    app.include_router(create_fonts_router())
+    app.include_router(
+        create_shopping_router(
+            outputs_dir_provider,
+            settings_provider,
+            youtube_client_factory,
+            audio_extractor,
+            transcription_client_factory,
+            analysis_client_factory,
+        )
+    )
+    # 📝 블로그 자동화 (독립 모듈 short_auto/blog_auto)
+    import sys
+    sys.path.insert(0, str(root))
+    from blog_auto.router import create_blog_router
+    app.include_router(create_blog_router())
+    from app.schedule import create_schedule_router
+    app.include_router(create_schedule_router(root, outputs_dir))
+    from app.sales import create_sales_router  # 🎯 영업 대상 (전수조사 부서 카드)
+    app.include_router(create_sales_router(root))
     return app
 
 
