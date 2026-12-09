@@ -1,5 +1,5 @@
 """📅 일정 달력: 운영/일정.json 하나에 저장 + 운영/YYYY-MM/N주차 콘텐츠 폴더를 읽어 상태 자동 반영."""
-import json, os, re, threading, time, uuid
+import json, os, re, threading, time, urllib.request, uuid
 from datetime import date
 from pathlib import Path
 from fastapi import APIRouter, Body, HTTPException
@@ -147,5 +147,21 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         return {"project": d.name, "steps": steps, "now": prog.get("label") if running else "",
                 "pct": round(sum(s["done"] / max(s["total"], 1) for s in steps) / len(steps) * 100),
                 "scenes": [{"n": i, "img": url(i) if has(i, "start.png") else "", "voice": has(i, "voice.wav"), "video": has(i, "video.mp4")} for i in ids]}
+
+    def push_loop():  # ☁ 클라우드 대시보드(busan6576)에 콘텐츠 일정·제작 진행·부서 카드를 올림. 바뀐 게 있을 때만.
+        cfg_file, last = root / "config" / "cloud_sync.json", ""
+        while True:
+            time.sleep(60)
+            if not cfg_file.exists(): continue
+            try:
+                cfg, content = json.loads(cfg_file.read_text("utf-8")), scan()
+                cards = ops / "영업" / "부서.json"
+                raw = json.dumps({"content": content, "progress": {v["folder"]: progress(v["folder"]) for v in content.values()},
+                                  "cards": json.loads(cards.read_text("utf-8")) if cards.exists() else None}, ensure_ascii=False, sort_keys=True)
+                if raw == last: continue
+                req = urllib.request.Request(cfg["url"], raw.encode(), {"Content-Type": "application/json", "X-Sync-Token": cfg["token"]})
+                urllib.request.urlopen(req, timeout=60).read(); last = raw
+            except Exception as e: print("클라우드 동기화 실패:", e)
+    if "PYTEST_CURRENT_TEST" not in os.environ: threading.Thread(target=push_loop, daemon=True).start()
 
     return r

@@ -17,6 +17,7 @@ outputs/*
 config/local.settings.json
 config/model_pricing.json
 config/custom_styles.json
+config/cloud_sync.json
 assets/reference_voice/*
 assets/bgm/*
 !assets/reference_voice/.gitkeep
