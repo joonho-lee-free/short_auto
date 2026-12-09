@@ -126,6 +126,8 @@ def create_app(
     app.include_router(create_schedule_router(root, outputs_dir))
     from app.sales import create_sales_router  # 🎯 영업 대상 (전수조사 부서 카드)
     app.include_router(create_sales_router(root))
+    from app.markets import create_markets_router  # 🏪 상인회(부산 전통시장)
+    app.include_router(create_markets_router(root))
     return app
 
 
