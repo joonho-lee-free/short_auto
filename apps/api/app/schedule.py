@@ -1,5 +1,5 @@
 """📅 일정 달력: 운영/일정.json 하나에 저장 + 운영/YYYY-MM/N주차 콘텐츠 폴더를 읽어 상태 자동 반영."""
-import json, os, re, threading, time, urllib.request, uuid
+import json, os, re, shutil, subprocess, threading, time, urllib.parse, urllib.request, uuid
 from datetime import date
 from pathlib import Path
 from fastapi import APIRouter, Body, HTTPException
@@ -51,10 +51,12 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         try: collect(root)
         except Exception as e: print("공고 수집 실패:", e)
 
-    def loop():
+    def loop():  # 매일 아침 7시 수집 (켤 때 마지막 수집이 하루 넘었으면 바로 한 번). 공공 사이트가 클라우드 접속을 막아서 수집은 서버 PC가 맡음
         time.sleep(20)
+        if not gonggo_file.exists() or time.time() - gonggo_file.stat().st_mtime > 86400: refresh()
         while True:
-            refresh(); time.sleep(6 * 3600)
+            now = time.localtime(); wait = ((7 - now.tm_hour) * 3600 - now.tm_min * 60 - now.tm_sec) % 86400 or 86400
+            time.sleep(wait); refresh()
     if "PYTEST_CURRENT_TEST" not in os.environ: threading.Thread(target=loop, daemon=True).start()
 
     @r.get("/gonggo")
@@ -148,19 +150,59 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 "pct": round(sum(s["done"] / max(s["total"], 1) for s in steps) / len(steps) * 100),
                 "scenes": [{"n": i, "img": url(i) if has(i, "start.png") else "", "voice": has(i, "voice.wav"), "video": has(i, "video.mp4")} for i in ids]}
 
-    def push_loop():  # ☁ 클라우드 대시보드(busan6576)에 콘텐츠 일정·제작 진행·부서 카드를 올림. 바뀐 게 있을 때만.
-        cfg_file, last = root / "config" / "cloud_sync.json", ""
+    def push_loop():
+        """☁ 클라우드 대시보드(busan6576)와 주고받기. 15초마다 지시(다시 합치기)를 받아 실행하고,
+        1분마다 콘텐츠 일정·제작 진행·부서 카드와 완성 영상 미리보기를 바뀐 것만 올림."""
+        cfg_file, last, tick, g_mtime = root / "config" / "cloud_sync.json", "", 0, 0.0
+        def call(cfg, sub, body):
+            req = urllib.request.Request(cfg["url"] + sub, json.dumps(body, ensure_ascii=False).encode(), {"Content-Type": "application/json", "X-Sync-Token": cfg["token"]})
+            return json.loads(urllib.request.urlopen(req, timeout=60).read() or b"{}")
+        def merge(iid: str) -> str:  # 쇼츠오토 '전체 합치기' → 운영 폴더 final.mp4로 복사
+            folder = scan()[iid]["folder"]; pid = progress(folder)["project"]
+            if not pid: raise RuntimeError("이 콘텐츠의 쇼츠오토 프로젝트를 못 찾았어요")
+            urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:8010/api/projects/{urllib.parse.quote(pid)}/production/merge-all", b"", method="POST"), timeout=1800).read()
+            shutil.copy2(outputs / pid / "scenes" / "all_scenes_merged.mp4", root / folder / "final.mp4")
+            return f"완성 영상을 새로 만들었어요 ({pid})"
+        def edit(iid: str, memo: str) -> str:  # 수정 요청: 서버 PC의 Claude(명령줄)가 메모대로 고친 뒤 다시 합침
+            exes = sorted(Path(os.environ.get("APPDATA", "")).glob("Claude/claude-code/*/*/claude.exe"), key=lambda p: p.stat().st_mtime)
+            if not exes: raise RuntimeError("서버 PC에 명령줄 Claude가 없어요")
+            v = scan()[iid]; pid = progress(v["folder"])["project"]
+            prompt = (f"부산아입니꺼 쇼츠 '{v['title']}' 수정 요청이 대시보드에서 왔어: {memo}\n"
+                      f"- 운영 폴더: {v['folder']} / 쇼츠오토 프로젝트: outputs/{pid}\n"
+                      "- 프로젝트 파일(video_scenes.json, scene_data.json 등)이나 쇼츠오토 로컬 API(http://127.0.0.1:8010, 코드는 apps/api/app 참고)로 고쳐.\n"
+                      "- apps/ 코드는 고치지 말고, 마지막 '전체 합치기'는 하지 마 (끝나면 자동으로 함). 생성 영상 안 화면 글자·타 브랜드 금지는 지켜.\n"
+                      "- 끝나면 무엇을 바꿨는지 한두 문장 한국어로만 답해. 못 하면 이유를 한 문장으로.")
+            p = subprocess.run([str(exes[-1]), "-p", prompt, "--permission-mode", "acceptEdits", "--allowedTools", "Read,Edit,Write,Glob,Grep,Bash(curl:*)"],
+                               cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=1500)
+            if p.returncode: raise RuntimeError((p.stderr or p.stdout).strip()[-300:] or "Claude 실행 실패")
+            return p.stdout.strip()[-400:] + " → " + merge(iid)
         while True:
-            time.sleep(60)
+            time.sleep(15); tick += 1
             if not cfg_file.exists(): continue
             try:
-                cfg, content = json.loads(cfg_file.read_text("utf-8")), scan()
-                cards = ops / "영업" / "부서.json"
+                cfg, did_cmd = json.loads(cfg_file.read_text("utf-8")), False
+                for c in call(cfg, "/commands", {}):
+                    try:
+                        if c["action"] == "collect": refresh(); msg = "공고를 새로 받았어요"
+                        elif c["action"] == "edit": msg = edit(c["item"], c.get("memo", ""))
+                        else: msg = merge(c["item"])
+                        st = "완료"
+                    except Exception as e: msg, st = str(e) or e.__class__.__name__, "실패"
+                    call(cfg, "/command", {"cid": c["cid"], "status": st, "message": msg}); did_cmd = True
+                if gonggo_file.exists() and gonggo_file.stat().st_mtime != g_mtime:  # 새로 모은 공고를 클라우드로
+                    m = gonggo_file.stat().st_mtime; call(cfg, "/gonggo", json.loads(gonggo_file.read_text("utf-8"))); g_mtime = m
+                if tick % 4 and not did_cmd: continue
+                content, cards = scan(), ops / "영업" / "부서.json"
                 raw = json.dumps({"content": content, "progress": {v["folder"]: progress(v["folder"]) for v in content.values()},
                                   "cards": json.loads(cards.read_text("utf-8")) if cards.exists() else None}, ensure_ascii=False, sort_keys=True)
-                if raw == last: continue
-                req = urllib.request.Request(cfg["url"], raw.encode(), {"Content-Type": "application/json", "X-Sync-Token": cfg["token"]})
-                urllib.request.urlopen(req, timeout=60).read(); last = raw
+                if raw != last: call(cfg, "", json.loads(raw)); last = raw
+                for iid, v in content.items():  # 완성 영상 미리보기: 바뀐 것만 클라우드 저장소로 바로 올림
+                    if not v.get("video"): continue
+                    f = root / v["video"]; sig = {"id": iid, "size": f.stat().st_size, "mtime": int(f.stat().st_mtime)}
+                    up = call(cfg, "/upload", sig)
+                    if up.get("url"):
+                        urllib.request.urlopen(urllib.request.Request(up["url"], f.read_bytes(), {"Content-Type": "video/mp4"}, method="PUT"), timeout=600).read()
+                        call(cfg, "/uploaded", sig)
             except Exception as e: print("클라우드 동기화 실패:", e)
     if "PYTEST_CURRENT_TEST" not in os.environ: threading.Thread(target=push_loop, daemon=True).start()
 
