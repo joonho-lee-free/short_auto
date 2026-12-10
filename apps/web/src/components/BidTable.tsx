@@ -10,6 +10,7 @@ const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const won = (n: number) => (n ? Math.round(n).toLocaleString() : "");
 const COLS: [string, string][] = [["no", "NO"], ["close", "입찰마감일"], ["qual", "자격"], ["org", "기관명"], ["scope", "용역범위"], ["title", "공고제목"], ["bid", "공고번호"], ["method", "계약방법"], ["kind", "구분"], ["base", "기초가격"], ["rate", "하한율"],
   ["period", "용역제공기간"], ["winner", "낙찰기업"], ["win", "낙찰기업가"], ["ratio", "낙찰률"], ["person", "담당자"], ["tel", "연락처"], ["addr", "주소"], ["status", "진행상태"], ["memo", "메모"]];
+const W0: Record<string, number> = { no: 46, close: 150, qual: 70, org: 190, scope: 105, title: 330, bid: 120, method: 90, kind: 110, base: 100, rate: 60, period: 210, winner: 150, win: 100, ratio: 70, person: 160, tel: 120, addr: 150, status: 90, memo: 180 };
 const NUM = new Set(["no", "base", "win", "ratio", "rate"]);
 
 // 자격: 나라장터(경쟁입찰 공고) / 1인수의(2,200만 이하) / 장애인(2,200만~5,500만, 장애인기업 확인서로 1인 견적) / 범위초과(5,500만 초과)
@@ -45,6 +46,15 @@ export function BidTable() {
   const setOrder = (v: string[]) => { setOrderRaw(v); localStorage.setItem("bid_cols", JSON.stringify(v)); };
   const setHidden = (v: string[]) => { setHiddenRaw(v); localStorage.setItem("bid_hidden", JSON.stringify(v)); };
   const [drag, setDrag] = useState("");
+  // 열 폭: 열 제목 오른쪽 경계를 끌어서 넓히고 줄임 (엑셀처럼, 기기마다 기억)
+  const [w, setW] = useState<Record<string, number>>(() => ({ ...W0, ...JSON.parse(localStorage.getItem("bid_w") || "{}") }));
+  const resize = (k: string, e: React.MouseEvent) => {
+    e.preventDefault(); e.stopPropagation();
+    const x0 = e.clientX, w0 = w[k]; let last = w0;
+    const mv = (ev: MouseEvent) => { last = Math.max(36, w0 + ev.clientX - x0); setW((v) => ({ ...v, [k]: last })); };
+    const up = () => { window.removeEventListener("mousemove", mv); window.removeEventListener("mouseup", up); setW((v) => { const n = { ...v, [k]: last }; localStorage.setItem("bid_w", JSON.stringify(n)); return n; }); };
+    window.addEventListener("mousemove", mv); window.addEventListener("mouseup", up);
+  };
   const label = Object.fromEntries(COLS), cols = order.filter((k) => !hidden.includes(k));
   const move = (k: string, d: number) => { const o = [...order], i = o.indexOf(k), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setOrder(o); };
   useEffect(() => { void fetch("/api/sales/board").then((r) => r.json()).then((d) => setEv(d.events ?? [])); }, []);
@@ -91,19 +101,21 @@ export function BidTable() {
       {hidden.length ? <div style={{ marginBottom: 6 }}>숨긴 열: {hidden.map((k) => <button key={k} type="button" onClick={() => setHidden(hidden.filter((x) => x !== k))} style={{ fontSize: 11, marginRight: 4 }}>{label[k]} 다시 보기</button>)}
         <button type="button" style={{ fontSize: 11 }} onClick={() => { setHidden([]); setOrder(COLS.map(([k]) => k)); }}>열 처음대로</button></div> : null}
       <div style={{ overflow: "auto", maxHeight: 31 * 27, border: "1px solid #dbe3ea" }}>
-        <table style={{ borderCollapse: "collapse", background: "#fff" }}>
+        <table style={{ borderCollapse: "collapse", background: "#fff", tableLayout: "fixed", width: cols.reduce((a, k) => a + w[k], 0) }}>
+          <colgroup>{cols.map((k) => <col key={k} style={{ width: w[k] }} />)}</colgroup>
           <thead><tr>{cols.map((k) => (
             <th key={k} draggable onDragStart={() => setDrag(k)} onDragOver={(e) => e.preventDefault()} title="끌어서 옮기기 · ◂▸ 한 칸씩 · ✕ 숨기기"
               onDrop={() => { if (!drag || drag === k) return; const o = order.filter((x) => x !== drag); o.splice(o.indexOf(k), 0, drag); setOrder(o); setDrag(""); }}
-              style={{ ...th, opacity: drag === k ? 0.4 : 1 }}>
+              style={{ ...th, position: "sticky", overflow: "hidden", textOverflow: "ellipsis", opacity: drag === k ? 0.4 : 1 }}>
               <span className="col-ctl" onClick={() => move(k, -1)}>◂</span>
               <span onClick={() => setSort(([a, d]) => [k, a === k ? -d : 1])}>{label[k]}{sort[0] === k ? (sort[1] > 0 ? " ▲" : " ▼") : " ↕"}</span>
               <span className="col-ctl" onClick={() => move(k, 1)}>▸</span><span className="col-ctl" onClick={() => setHidden([...hidden, k])}>✕</span>
+              <span className="col-rs" draggable={false} onDragStart={(e) => e.preventDefault()} onMouseDown={(e) => resize(k, e)} onDoubleClick={() => setW((v) => { const n = { ...v, [k]: W0[k] }; localStorage.setItem("bid_w", JSON.stringify(n)); return n; })} />
             </th>))}</tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.id}>{cols.map((k) => <td key={k} style={{ ...td, textAlign: NUM.has(k) ? "right" : "left", maxWidth: k === "title" ? 340 : undefined, overflow: "hidden", textOverflow: "ellipsis" }} title={k === "title" ? String(r.title) : undefined}>{cell(r, k)}</td>)}</tr>)}</tbody>
+          <tbody>{rows.map((r) => <tr key={r.id}>{cols.map((k) => <td key={k} style={{ ...td, textAlign: NUM.has(k) ? "right" : "left", overflow: "hidden", textOverflow: "ellipsis" }} title={k === "title" ? String(r.title) : undefined}>{cell(r, k)}</td>)}</tr>)}</tbody>
         </table>
       </div>
-      <p className="muted" style={{ margin: "6px 0 0" }}>자격: <b style={{ color: QUAL_C.나라장터 }}>나라장터</b> 경쟁입찰 공고 · <b style={{ color: QUAL_C["1인수의"] }}>1인수의</b> 2,200만 이하(지금 바로 1인 견적) · <b style={{ color: QUAL_C.장애인 }}>장애인</b> 2,200만~5,500만(장애인기업 확인서 후 1인 견적) · <b style={{ color: QUAL_C.범위초과 }}>범위초과</b> 5,500만 초과. 열 제목을 끌거나 ◂▸로 옮기고 ✕로 숨겨요(이 기기에 기억).</p>
+      <p className="muted" style={{ margin: "6px 0 0" }}>자격: <b style={{ color: QUAL_C.나라장터 }}>나라장터</b> 경쟁입찰 공고 · <b style={{ color: QUAL_C["1인수의"] }}>1인수의</b> 2,200만 이하(지금 바로 1인 견적) · <b style={{ color: QUAL_C.장애인 }}>장애인</b> 2,200만~5,500만(장애인기업 확인서 후 1인 견적) · <b style={{ color: QUAL_C.범위초과 }}>범위초과</b> 5,500만 초과. 열 경계(제목 오른쪽 끝)를 끌면 폭 조절, 두 번 누르면 원래 폭 · 제목을 끌거나 ◂▸로 순서 이동 · ✕로 숨기기 (이 기기에 기억).</p>
     </div>
   );
 }

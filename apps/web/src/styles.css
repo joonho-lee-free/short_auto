@@ -960,3 +960,6 @@ dd {
 th .col-ctl { color: #94a3b8; padding: 0 2px; visibility: hidden; cursor: pointer; }
 th:hover .col-ctl { visibility: visible; }
 th .col-ctl:hover { color: #0f172a; }
+
+th .col-rs { position: absolute; top: 0; right: 0; width: 7px; height: 100%; cursor: col-resize; }
+th .col-rs:hover { background: #93c5fd; }
