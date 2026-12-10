@@ -1,6 +1,7 @@
 // 📅 일정 달력 (저장·폴더 연동은 apps/api/app/schedule.py)
 import { useEffect, useState } from "react";
 import { SalesPanel } from "./SalesPanel";
+import { BidTable } from "./BidTable";
 
 type Item = {
   id: string; title: string; lane: string; date: string; status: string; memo?: string; folder?: string;
@@ -34,8 +35,9 @@ export function SchedulePage() {
   const isGg = (it: Item) => it.lane === "공공·나라장터" && !!it.auto;
   // 🎯 영업 대상 화면: null = 달력, "" = 목록, 부서명 = 그 카드로
   const [sales, setSales] = useState<string | null>(null);
+  const toSales = () => setTimeout(() => document.getElementById("sales")?.scrollIntoView({ behavior: "smooth" }), 50);
   const pick = (it: Item, day: string) => {
-    if (it.id.startsWith("sales:")) return setSales(it.card ?? "");
+    if (it.id.startsWith("sales:")) { setSales(it.card ?? ""); return toSales(); }
     if (!isGg(it)) return setSel({ item: it, day });
     setInfo(it); setTimeout(() => document.getElementById("sch-info")?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0);
   };
@@ -74,7 +76,7 @@ export function SchedulePage() {
           <button type="button" className="sch-toggle" title="왼쪽 패널 접기" onClick={() => setWide(true)}>«</button></div>
         <button type="button" className="secondary-button" onClick={() => { window.location.hash = "#/"; }}>🎬 쇼츠 프로젝트</button>
         <button type="button" className="secondary-button" onClick={() => { window.location.hash = "#blog"; }}>📝 블로그 자동화</button>
-        <button type="button" className="secondary-button" onClick={() => setSales(sales === null ? "" : null)}>{sales === null ? "🎯 영업·공공" : "📅 달력으로"}</button>
+        <button type="button" className="secondary-button" onClick={toSales}>🎯 영업·공공 ↓</button>
         <div className="sch-stats">
           <div><b>{todo.length}</b>오늘 할 일</div><div><b>{due.length}</b>이번 주 마감</div><div className="warn"><b>{fixes.length}</b>수정 요청</div>
         </div>
@@ -94,7 +96,6 @@ export function SchedulePage() {
 
       <section className="content sch">
         {error ? <p className="status-banner status-banner--warning" onClick={() => setError("")}>{error}</p> : null}
-        {sales !== null ? <><button type="button" onClick={() => setSales(null)}>← 달력</button><SalesPanel focus={sales || undefined} /></> : <>
         <header className="sch-head">
           {wide ? <button type="button" className="sch-toggle" title="왼쪽 패널 펼치기" onClick={() => setWide(false)}>☰</button> : null}
           <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
@@ -120,7 +121,8 @@ export function SchedulePage() {
           })}
         </div>
         {info ? <GgInfo it={items.find((x) => x.id === info.id) ?? info} onEdit={(it) => setSel({ item: it, day: it.date })} onClose={() => setInfo(null)} /> : null}
-        </>}
+        <Fold title="📋 공고·계약 표" sub="열 눌러 정렬 · 검색 · 금액 필터 · 엑셀 받기 · 진행상태·메모"><BidTable /></Fold>
+        <div id="sales" style={{ marginTop: 14 }}><SalesPanel key={sales ?? ""} focus={sales || undefined} /></div>
       </section>
       {sel ? <Detail key={sel.item.id + sel.day} {...sel} onSave={save} onClose={() => setSel(null)}
         onDelete={async (id) => { await api(`/${encodeURIComponent(id)}`, "DELETE"); setSel(null); await load(); }}
@@ -267,4 +269,18 @@ function ChipText({ it }: { it: Item }) {
   const pitch = it.title.startsWith("📞 제안 적기 · "), m = it.title.match(/^(\[[^\]]+\]\s*)(.*)$/);
   return <><span className="sch-ico">{STATUS[it.status]} {it.fit === "장애인기업 후 가능" ? "♿ " : ""}</span>
     {pitch ? <>📞<span className="sch-ico"> 제안 적기 · </span>{it.title.slice("📞 제안 적기 · ".length)}</> : m ? <><span className="sch-ico">{m[1]}</span>{m[2]}</> : it.title}</>;
+}
+
+// tkbid '조건·성적'처럼 펼치기/접기 바 (기본은 접힘)
+function Fold({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ marginTop: 12 }}>
+      <div onClick={() => setOpen(!open)} style={{ display: "flex", gap: 10, alignItems: "center", background: "#1e3a8a", color: "#fff", borderRadius: 8, padding: "6px 12px", cursor: "pointer" }}>
+        <button type="button" style={{ background: "transparent", color: "#fff", border: "1px solid #93c5fd", borderRadius: 5, padding: "2px 10px", fontSize: 12, whiteSpace: "nowrap" }}>{open ? "▲ 접기" : "▼ 펼치기"}</button>
+        <b style={{ whiteSpace: "nowrap" }}>{title}</b>{sub ? <small className="fold-sub" style={{ color: "#bfdbfe" }}>{sub}</small> : null}
+      </div>
+      {open ? <div style={{ marginTop: 8 }}>{children}</div> : null}
+    </div>
+  );
 }

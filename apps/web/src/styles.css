@@ -938,3 +938,13 @@ dd {
 .app-shell:has(.content.sch) > .sidebar > .secondary-button { width: 100%; text-align: center; text-decoration: none; }
 .sch-logout { position: fixed; right: 8px; bottom: 8px; opacity: .6; font-size: 12px; }
 @media (max-width: 760px) { .sch-logout { position: static; display: block; margin: 12px auto 24px; opacity: .8; } }
+
+/* 📱 휴대폰 영업·공공: 칸을 세로로 쌓고 달력은 전체 폭, 일정은 한 줄 말줄임 */
+@media (max-width: 760px) {
+  .sales-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .sales-grid > .sales-cal { order: -1; padding: 4px !important; }
+  .sales-cal .sc-cell { min-height: 64px !important; padding: 1px !important; }
+  .sales-cal .sc-sum, .sales-cal .sc-amt { display: none; }
+  .sales-cal .sc-line { font-size: 10px !important; line-height: 14px !important; }
+}
+@media (max-width: 760px) { .fold-sub { display: none; } }
