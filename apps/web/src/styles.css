@@ -964,4 +964,4 @@ th .col-ctl:hover { color: #0f172a; }
 th .col-rs { position: absolute; top: 0; right: 0; width: 7px; height: 100%; cursor: col-resize; }
 th .col-rs:hover { background: #93c5fd; }
 
-@media (max-width: 760px) { .org-cards > div { width: calc(50% - 3px) !important; } }
+@media (max-width: 760px) { .org-cards { gap: 4px !important; } .org-cards > div { width: calc((100% - 8px) / 3) !important; padding: 4px 5px !important; font-size: 11px; overflow: hidden; } .org-cards > div > div:nth-child(2) { font-size: 12px !important; } .org-cards > div > div:nth-child(3) { flex-direction: column; font-size: 10px !important; } .org-cards > div * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
