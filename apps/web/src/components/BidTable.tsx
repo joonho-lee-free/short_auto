@@ -9,8 +9,8 @@ const KINDS = ["전체", "공고", "계약", "예정", "지원"];
 const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const won = (n: number) => (n ? Math.round(n).toLocaleString() : "");
 const COLS: [string, string][] = [["no", "NO"], ["close", "입찰마감일"], ["qual", "자격"], ["org", "기관명"], ["scope", "용역범위"], ["title", "공고제목"], ["bid", "공고번호"], ["method", "계약방법"], ["kind", "구분"], ["base", "기초가격"], ["rate", "하한율"],
-  ["period", "용역제공기간"], ["winner", "낙찰기업"], ["win", "낙찰기업가"], ["ratio", "낙찰률"], ["person", "담당자"], ["tel", "연락처"], ["addr", "주소"], ["result", "결과물"], ["status", "진행상태"], ["memo", "메모"]];
-const W0: Record<string, number> = { no: 46, close: 150, qual: 70, org: 190, scope: 105, title: 330, bid: 120, method: 90, kind: 110, base: 100, rate: 60, period: 120, winner: 150, win: 100, ratio: 70, person: 160, tel: 120, addr: 150, result: 110, status: 90, memo: 180 };
+  ["period", "용역제공기간"], ["winner", "낙찰기업"], ["win", "낙찰기업가"], ["result", "결과물"], ["ratio", "낙찰률"], ["person", "담당자"], ["tel", "연락처"], ["addr", "주소"], ["status", "진행상태"], ["memo", "메모"]];
+const W0: Record<string, number> = { no: 46, close: 150, qual: 70, org: 190, scope: 105, title: 330, bid: 120, method: 90, kind: 110, base: 100, rate: 60, period: 140, winner: 150, win: 100, ratio: 70, person: 160, tel: 120, addr: 150, result: 110, status: 90, memo: 180 };
 const NUM = new Set(["no", "base", "win", "ratio", "rate"]);
 
 // 자격: 나라장터(경쟁입찰 공고) / 1인수의(2,200만 이하) / 장애인(2,200만~5,500만, 장애인기업 확인서로 1인 견적) / 범위초과(5,500만 초과)
@@ -33,7 +33,7 @@ function scope(title: string) {
 function period(s = "") {
   const d = s.match(/(\d{4})-(\d{2})-(\d{2})/), a = s.match(/금차\s*(\d+)/)?.[1], b = s.match(/총차\s*(\d+)/)?.[1];
   if (!d) return s;
-  return `${d[1]}${d[2]}${d[3]}` + (a ? `(${a}${b && b !== a ? "/" + b : ""})` : "");
+  return `${d[1]}-${d[2]}-${d[3]}` + (a ? "_" + `(${a}${b && b !== a ? "/" + b : ""})` : "");
 }
 function toRow(e: Ev): Row {
   const f = e.f ?? {}, base = f.base || (e.kind === "공고" || e.kind === "예정" ? e.amount : 0), win = f.win_amt || (e.kind === "계약" ? e.amount : 0);
@@ -47,9 +47,9 @@ export function BidTable() {
   const [ev, setEv] = useState<Ev[]>([]);
   const [q, setQ] = useState(""), [kind, setKind] = useState("전체"), [min, setMin] = useState(""), [max, setMax] = useState("");
   const [sort, setSort] = useState<[string, number]>(["close", -1]);
-  const [order, setOrderRaw] = useState<string[]>(() => { const s = JSON.parse(localStorage.getItem("bid_cols") || "null") as string[] | null; return s && s.length === COLS.length && COLS.every(([k]) => s.includes(k)) ? s : COLS.map(([k]) => k); });
+  const [order, setOrderRaw] = useState<string[]>(() => { const s = JSON.parse(localStorage.getItem("bid_cols2") || "null") as string[] | null; return s && s.length === COLS.length && COLS.every(([k]) => s.includes(k)) ? s : COLS.map(([k]) => k); });
   const [hidden, setHiddenRaw] = useState<string[]>(() => JSON.parse(localStorage.getItem("bid_hidden") || "[]"));
-  const setOrder = (v: string[]) => { setOrderRaw(v); localStorage.setItem("bid_cols", JSON.stringify(v)); };
+  const setOrder = (v: string[]) => { setOrderRaw(v); localStorage.setItem("bid_cols2", JSON.stringify(v)); };
   const setHidden = (v: string[]) => { setHiddenRaw(v); localStorage.setItem("bid_hidden", JSON.stringify(v)); };
   const [drag, setDrag] = useState("");
   // 열 폭: 열 제목 오른쪽 경계를 끌어서 넓히고 줄임 (엑셀처럼, 기기마다 기억)
@@ -88,7 +88,10 @@ export function BidTable() {
   const cell = (r: Row, k: string) => {
     if (k === "title") return r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.title}</a> : r.title;
     if (k === "bid") return r.bid && r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.bid}</a> : r.bid;
+    // 기초가격이 없으면 낙찰기업가를 회색으로 대신 보여 줌
+    if (k === "base" && !+r.base && +r.win) return <span style={{ color: "#94a3b8" }} title="기초가격 없음: 낙찰기업가">{won(+r.win)}</span>;
     if (k === "base" || k === "win") return won(+r[k]);
+    if (k === "period") { const [d, n] = String(r.period).split("_"); return n ? <>{d}_<b>{n}</b></> : d; }
     if (k === "status") return <select value={String(r.status)} onChange={(e) => put(r.id, { status: e.target.value })}>{STEPS.map((s) => <option key={s} value={s}>{s || "-"}</option>)}</select>;
     // 결과물: 찾은 영상 링크가 있으면 ▶, 없으면 🔍 유튜브에서 계약명+기관으로 바로 찾기, ✎ 로 링크 붙여 넣기
     if (k === "result") {
