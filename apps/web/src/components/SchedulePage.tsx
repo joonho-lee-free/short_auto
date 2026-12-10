@@ -347,23 +347,28 @@ function Wins({ items, onSaved }: { items: Item[]; onSaved: () => void }) {
   );
 }
 
-// 📊 채널 현황: 서버 PC가 1시간마다 모은 구독자·조회·영상 수 (어제 대비 증감). 인스타·페북은 메타 토큰 연결 후
-type Ch = { name: string; platform: string; url: string; connected: boolean; subs?: number; views?: number; videos?: number; diff: Record<string, number> };
+// 📊 채널 현황: 서버 PC가 1시간마다 모은 숫자 (어제 대비 증감). 우리 대표 채널은 펼치고, 관리 중인 다른 페이지는 접어 둠
+type Ch = { key: string; name: string; platform: string; url: string; main: boolean; connected: boolean; stats: Record<string, number>; diff: Record<string, number> };
 function Channels() {
-  const [d, setD] = useState<{ updated: string; channels: Ch[] } | null>(null);
+  const [d, setD] = useState<{ updated: string; meta_error: string; channels: Ch[] } | null>(null), [more, setMore] = useState(false);
   useEffect(() => { const f = () => void fetch("/api/channels").then((r) => r.json()).then(setD).catch(() => {}); f(); const t = setInterval(f, 600000); return () => clearInterval(t); }, []);
-  const n = (v?: number, k?: string, c?: Ch) => { const x = k && c ? c.diff[k] : 0; return <>{(v ?? 0).toLocaleString()}{x ? <small style={{ color: x > 0 ? "#16a34a" : "#dc2626", marginLeft: 2 }}>{x > 0 ? "▲" : "▼"}{Math.abs(x).toLocaleString()}</small> : null}</>; };
-  const icon: Record<string, string> = { 유튜브: "▶", 인스타그램: "◎", 페이스북: "f" };
+  const icon: Record<string, [string, string]> = { 유튜브: ["▶", "#dc2626"], 인스타그램: ["◎", "#db2777"], 페이스북: ["f", "#2563eb"] };
+  const row = (c: Ch) => (
+    <a key={c.key} href={c.url} target="_blank" rel="noreferrer" style={{ display: "block", background: "#fff", borderRadius: 6, padding: "4px 6px", color: "#0f172a", textDecoration: "none" }}>
+      <div style={{ fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}><span style={{ color: icon[c.platform]?.[1] }}>{icon[c.platform]?.[0]}</span> {c.name}</div>
+      {c.connected && c.stats ? <div style={{ display: "flex", flexWrap: "wrap", columnGap: 8, color: "#475569" }}>{Object.entries(c.stats).map(([k, v]) => { const x = c.diff?.[k]; return (
+        <span key={k}>{k} <b>{v.toLocaleString()}</b>{x ? <small style={{ color: x > 0 ? "#16a34a" : "#dc2626" }}>{x > 0 ? "▲" : "▼"}{Math.abs(x).toLocaleString()}</small> : null}</span>); })}</div>
+        : <div className="muted">연결 필요</div>}
+    </a>
+  );
+  const ch = d?.channels ?? [], others = ch.filter((c) => !c.main);
   return (
     <div style={{ border: "1px solid #c7d2fe", background: "#eef2ff", borderRadius: 8, padding: 8, display: "grid", gap: 5, fontSize: 12 }}>
       <b style={{ fontSize: 13 }}>📊 채널 현황 <small className="muted" style={{ fontWeight: 400 }}>{d?.updated ? d.updated.slice(5).replace("T", " ") + " 기준" : ""}</small></b>
-      {(d?.channels ?? []).map((c) => (
-        <a key={c.url} href={c.url} target="_blank" rel="noreferrer" style={{ display: "block", background: "#fff", borderRadius: 6, padding: "4px 6px", color: "#0f172a", textDecoration: "none" }}>
-          <div style={{ fontWeight: 700 }}><span style={{ color: c.platform === "유튜브" ? "#dc2626" : c.platform === "인스타그램" ? "#db2777" : "#2563eb" }}>{icon[c.platform]}</span> {c.name}</div>
-          {c.connected ? <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}><span>구독 <b>{n(c.subs, "subs", c)}</b></span><span>조회 {n(c.views, "views", c)}</span><span>영상 {n(c.videos, "videos", c)}</span></div>
-            : <div className="muted">연결 필요 (메타 토큰)</div>}
-        </a>
-      ))}
+      {d?.meta_error ? <small style={{ color: "#dc2626" }}>페북·인스타 연결 끊김: 토큰을 다시 받아 주세요</small> : null}
+      {ch.filter((c) => c.main).map(row)}
+      {others.length ? <button type="button" onClick={() => setMore(!more)} style={{ fontSize: 11 }}>{more ? "▲ 접기" : `▼ 관리 중인 다른 페이지 ${others.length}개`}</button> : null}
+      {more ? others.map(row) : null}
       {!d ? <span className="muted">불러오는 중…</span> : null}
     </div>
   );
