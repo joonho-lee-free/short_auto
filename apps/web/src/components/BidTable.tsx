@@ -10,7 +10,7 @@ const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const won = (n: number) => (n ? Math.round(n).toLocaleString() : "");
 const COLS: [string, string][] = [["no", "NO"], ["close", "입찰마감일"], ["qual", "자격"], ["org", "기관명"], ["scope", "용역범위"], ["title", "공고제목"], ["bid", "공고번호"], ["method", "계약방법"], ["kind", "구분"], ["base", "기초가격"], ["rate", "하한율"],
   ["period", "용역제공기간"], ["winner", "낙찰기업"], ["win", "낙찰기업가"], ["ratio", "낙찰률"], ["person", "담당자"], ["tel", "연락처"], ["addr", "주소"], ["status", "진행상태"], ["memo", "메모"]];
-const W0: Record<string, number> = { no: 46, close: 150, qual: 70, org: 190, scope: 105, title: 330, bid: 120, method: 90, kind: 110, base: 100, rate: 60, period: 210, winner: 150, win: 100, ratio: 70, person: 160, tel: 120, addr: 150, status: 90, memo: 180 };
+const W0: Record<string, number> = { no: 46, close: 150, qual: 70, org: 190, scope: 105, title: 330, bid: 120, method: 90, kind: 110, base: 100, rate: 60, period: 120, winner: 150, win: 100, ratio: 70, person: 160, tel: 120, addr: 150, status: 90, memo: 180 };
 const NUM = new Set(["no", "base", "win", "ratio", "rate"]);
 
 // 자격: 나라장터(경쟁입찰 공고) / 1인수의(2,200만 이하) / 장애인(2,200만~5,500만, 장애인기업 확인서로 1인 견적) / 범위초과(5,500만 초과)
@@ -29,11 +29,17 @@ function scope(title: string) {
   if (/행사|축제|팝업|박람회|이벤트/.test(title)) return "행사·이벤트";
   return "기타";
 }
+// 용역제공기간: "2026-12-07 ~ 금차 5일, 총차 5일" → "20261207(5)", 장기계약은 "20261207(20/60)"
+function period(s = "") {
+  const d = s.match(/(\d{4})-(\d{2})-(\d{2})/), a = s.match(/금차\s*(\d+)/)?.[1], b = s.match(/총차\s*(\d+)/)?.[1];
+  if (!d) return s;
+  return `${d[1]}${d[2]}${d[3]}` + (a ? `(${a}${b && b !== a ? "/" + b : ""})` : "");
+}
 function toRow(e: Ev): Row {
   const f = e.f ?? {}, base = f.base || (e.kind === "공고" || e.kind === "예정" ? e.amount : 0), win = f.win_amt || (e.kind === "계약" ? e.amount : 0);
   const close = (f.close || e.date || "").slice(0, 16), dd = e.kind === "공고" && close.slice(0, 10) >= today ? Math.round((+new Date(close.slice(0, 10)) - +new Date(today)) / 864e5) : null;
   return { id: e.id, link: e.link ?? "", no: 0, qual: qual(e, base || win || e.amount), org: f.org || e.org || e.dept, scope: scope(e.title), title: e.title, bid: f.no ?? "",
-    method: f.method ?? "", kind: [e.kind, f.kind].filter(Boolean).join(" · "), base, rate: f.rate ? +f.rate : "", close: close + (dd !== null ? ` (D-${dd})` : ""), period: f.period ?? "",
+    method: f.method ?? "", kind: [e.kind, f.kind].filter(Boolean).join(" · "), base, rate: f.rate ? +f.rate : "", close: close + (dd !== null ? ` (D-${dd})` : ""), period: period(f.period),
     winner: f.winner || e.firm || "", win, ratio: base && win ? +(win / base * 100).toFixed(2) : "", person: f.person ?? "", tel: f.tel ?? "", addr: f.addr ?? "", status: e.state?.status ?? "", memo: e.state?.memo ?? "" };
 }
 
