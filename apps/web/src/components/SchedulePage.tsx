@@ -35,7 +35,7 @@ export function SchedulePage() {
   const isGg = (it: Item) => it.lane === "공공·나라장터" && !!it.auto;
   // 🎯 영업 대상 화면: null = 달력, "" = 목록, 부서명 = 그 카드로
   const [sales, setSales] = useState<string | null>(null);
-  const toSales = () => setTimeout(() => document.getElementById("sales")?.scrollIntoView({ behavior: "smooth" }), 50);
+  const toSales = () => setTimeout(() => document.querySelector(".sales-grid")?.scrollIntoView({ behavior: "smooth" }), 50);
   const pick = (it: Item, day: string) => {
     if (it.id.startsWith("sales:")) { setSales(it.card ?? ""); return toSales(); }
     if (!isGg(it)) return setSel({ item: it, day });
@@ -44,7 +44,13 @@ export function SchedulePage() {
   // 왼쪽 패널 접기: 달력을 넓게 (기기마다 기억)
   const [wide, setWideRaw] = useState(() => localStorage.getItem("sch_wide") === "1");
   const setWide = (v: boolean) => { setWideRaw(v); localStorage.setItem("sch_wide", v ? "1" : "0"); };
-  const load = () => api("").then(setItems).catch((e) => setError(e.message));
+  const [extra, setExtra] = useState<Item[]>([]);  // 영업 달력에만 있던 전수조사 계약을 이 달력에 합침
+  const load = () => {
+    void fetch("/api/sales/board").then((r) => r.json()).then((d: { events: { id: string; src: string; date: string; title: string; dept: string; firm?: string; amount: number }[] }) =>
+      setExtra(d.events.filter((e) => e.src === "전수조사").map((e) => ({ id: e.id, title: `[계약] ${e.title}`, lane: "공공·나라장터", date: e.date, status: "완료", auto: true, memo: `${e.dept} · ${e.firm ?? ""} · ${e.amount.toLocaleString()}원 (전수조사)` })))).catch(() => undefined);
+    return api("").then(setItems).catch((e) => setError(e.message));
+  };
+  const [memoDay, setMemoDay] = useState(today);
   useEffect(() => { void load(); }, []);
   // 공공 공고 자동 수집 상태 (6시간마다 서버가 수집, 버튼으로 즉시)
   const [gg, setGg] = useState<{ updated?: string; status?: Record<string, string>; busy?: boolean }>({});
@@ -52,7 +58,7 @@ export function SchedulePage() {
   const refreshGg = async () => { setGg((v) => ({ ...v, busy: true })); try { setGg(await api("/gonggo/refresh", "POST")); await load(); } catch (e) { setError((e as Error).message); setGg((v) => ({ ...v, busy: false })); } };
 
   // 반복 일정은 시작일 이후 같은 요일마다, 그날 완료했으면 '완료'
-  const on = (day: string) => items.filter((it) => lanes.includes(it.lane) &&
+  const on = (day: string) => [...items, ...extra].filter((it) => lanes.includes(it.lane) &&
     (it.repeat ? days(it.date, day) >= 0 && days(it.date, day) % 7 === 0 : it.date === day))
     .map((it) => (it.repeat ? { ...it, status: it.done?.includes(day) ? "완료" : "계획" } : it));
   const urgent = (it: Item, day: string) => it.deadline && it.status !== "완료" && days(today, day) >= 0 && days(today, day) <= 3;
@@ -76,11 +82,8 @@ export function SchedulePage() {
           <button type="button" className="sch-toggle" title="왼쪽 패널 접기" onClick={() => setWide(true)}>«</button></div>
         <button type="button" className="secondary-button" onClick={() => { window.location.hash = "#/"; }}>🎬 쇼츠 프로젝트</button>
         <button type="button" className="secondary-button" onClick={() => { window.location.hash = "#blog"; }}>📝 블로그 자동화</button>
-        <button type="button" className="secondary-button" onClick={toSales}>🎯 영업·공공 ↓</button>
-        <div className="sch-stats">
-          <div><b>{todo.length}</b>오늘 할 일</div><div><b>{due.length}</b>이번 주 마감</div><div className="warn"><b>{fixes.length}</b>수정 요청</div>
-        </div>
-        {[...todo, ...fixes].map((it) => <button key={"s" + it.id} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}><ChipText it={it} /></button>)}
+        <DayMemo day={memoDay} items={items} onSaved={load} />
+        <Wins items={items} onSaved={load} />
         <p className="muted" style={{ margin: "8px 0 0" }}>갈래 필터</p>
         {Object.entries(LANES).map(([l, c]) => (
           <label key={l} style={{ display: "flex", gap: 6, alignItems: "center", color: c, fontWeight: 700 }}>
@@ -96,6 +99,9 @@ export function SchedulePage() {
 
       <section className="content sch">
         {error ? <p className="status-banner status-banner--warning" onClick={() => setError("")}>{error}</p> : null}
+        <SalesPanel key={sales ?? ""} focus={sales || undefined}>
+        <Fold title="📋 공고·계약 표" sub="열 눌러 정렬 · 검색 · 금액 필터 · 엑셀 받기 · 진행상태·메모"><BidTable /></Fold>
+        <div className="sch-row"><div className="sch-main" id="sales">
         <header className="sch-head">
           {wide ? <button type="button" className="sch-toggle" title="왼쪽 패널 펼치기" onClick={() => setWide(false)}>☰</button> : null}
           <button type="button" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>‹</button>
@@ -109,9 +115,9 @@ export function SchedulePage() {
           {cells.map((d) => {
             const day = iso(d), list = on(day);
             return (
-              <div key={day} className={`sch-cell${d.getMonth() !== month.getMonth() ? " out" : ""}${list.some((it) => urgent(it, day)) ? " urgent" : ""}`}
-                onClick={() => setSel({ item: { id: "", title: "", lane: "영업·상인회", date: day, status: "계획" }, day })}>
-                <span className={`sch-num d${d.getDay()}${day === today ? " today" : ""}`}>{d.getDate()}</span>
+              <div key={day} onDoubleClick={() => setSel({ item: { id: "", title: "", lane: "영업·상인회", date: day, status: "계획" }, day })} className={`sch-cell${d.getMonth() !== month.getMonth() ? " out" : ""}${list.some((it) => urgent(it, day)) ? " urgent" : ""}`}
+                onClick={() => setMemoDay(day)} style={day === memoDay ? { outline: "2px solid #0e7490", outlineOffset: -2 } : undefined}>
+                <span className={`sch-num d${d.getDay()}${day === today ? " today" : ""}`}>{d.getDate()}{items.some((x) => x.id === "memo:" + day && x.memo) ? " 📝" : ""}</span>
                 {list.map((it) => (
                   <button key={it.id} type="button" className="sch-chip" style={chipStyle(it)} title={`${it.lane} · ${it.status}`}
                     onClick={(e) => { e.stopPropagation(); pick(it, day); }}><ChipText it={it} /></button>
@@ -121,8 +127,15 @@ export function SchedulePage() {
           })}
         </div>
         {info ? <GgInfo it={items.find((x) => x.id === info.id) ?? info} onEdit={(it) => setSel({ item: it, day: it.date })} onClose={() => setInfo(null)} /> : null}
-        <Fold title="📋 공고·계약 표" sub="열 눌러 정렬 · 검색 · 금액 필터 · 엑셀 받기 · 진행상태·메모"><BidTable /></Fold>
-        <div id="sales" style={{ marginTop: 14 }}><SalesPanel key={sales ?? ""} focus={sales || undefined} /></div>
+        </div>
+        <aside className="sch-today">
+          <div className="sch-stats"><div><b>{todo.length}</b>오늘 할 일</div><div><b>{due.length}</b>이번 주 마감</div><div className="warn"><b>{fixes.length}</b>수정 요청</div></div>
+          <b style={{ fontSize: 13 }}>✅ 오늘 할 일 · {today.slice(5).replace("-", "/")}</b>
+          {todo.length ? todo.map((it) => <button key={"t" + it.id} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{STATUS[it.status]} {it.title}</button>) : <small className="muted">오늘 할 일은 없어요</small>}
+          {fixes.length ? <><b style={{ fontSize: 13, color: "#ea580c" }}>⚠ 수정 요청</b>{fixes.map((it) => <button key={"f" + it.id} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{it.title}</button>)}</> : null}
+          {due.length ? <><b style={{ fontSize: 13, color: "#dc2626" }}>⏰ 이번 주 마감</b>{due.map((it) => <button key={"d" + it.id + it.date} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{it.date.slice(5)} {it.title}</button>)}</> : null}
+        </aside></div>
+        </SalesPanel>
       </section>
       {sel ? <Detail key={sel.item.id + sel.day} {...sel} onSave={save} onClose={() => setSel(null)}
         onDelete={async (id) => { await api(`/${encodeURIComponent(id)}`, "DELETE"); setSel(null); await load(); }}
@@ -183,7 +196,7 @@ export function GgSum({ s }: { s: Sum }) {
 
 function chipStyle(it: Item) {
   const c = LANES[it.lane] ?? "#64748b", done = it.status === "완료";
-  return { background: done ? c : `${c}1a`, color: done ? "#fff" : c, borderColor: it.status === "수정 요청" ? "#f97316" : `${c}55`, borderWidth: it.status === "수정 요청" ? 2 : 1 };
+  return { background: done ? `${c}33` : `${c}1a`, color: c, borderColor: it.status === "수정 요청" ? "#f97316" : `${c}55`, borderWidth: it.status === "수정 요청" ? 2 : 1 };
 }
 
 function Detail({ item, day, original, onSave, onClose, onDelete, onOpen }: {
@@ -281,6 +294,53 @@ function Fold({ title, sub, children }: { title: string; sub?: string; children:
         <b style={{ whiteSpace: "nowrap" }}>{title}</b>{sub ? <small className="fold-sub" style={{ color: "#bfdbfe" }}>{sub}</small> : null}
       </div>
       {open ? <div style={{ marginTop: 8 }}>{children}</div> : null}
+    </div>
+  );
+}
+
+// 📝 일별 메모 (tkbid 재고 현황 자리): 달력 날짜를 누르면 그날 메모. 저장은 일정 저장소에 'memo:날짜'
+function DayMemo({ day, items, onSaved }: { day: string; items: Item[]; onSaved: () => void }) {
+  const cur = items.find((x) => x.id === "memo:" + day)?.memo ?? "";
+  const [v, setV] = useState(cur), [busy, setBusy] = useState(false);
+  useEffect(() => setV(cur), [day, cur]);
+  const save = async () => { setBusy(true); await api(`/${encodeURIComponent("memo:" + day)}`, "PUT", { id: "memo:" + day, title: "메모", lane: "메모", date: day, status: "계획", memo: v }).catch(() => undefined); setBusy(false); onSaved(); };
+  return (
+    <div style={{ border: "1px solid #99f6e4", background: "#f0fdfa", borderRadius: 8, padding: 8, display: "grid", gap: 6 }}>
+      <b style={{ color: "#0f766e" }}>📝 {day.slice(5).replace("-", "/")} 메모 <small className="muted" style={{ fontWeight: 400 }}>(달력 날짜를 누르면 그날)</small></b>
+      <textarea rows={4} value={v} onChange={(e) => setV(e.target.value)} placeholder="예: 10시 구청 미팅 · 촬영 장소 답사" />
+      <button type="button" className="secondary-button" disabled={busy || v === cur} onClick={() => void save()}>{busy ? "저장 중…" : "저장"}</button>
+    </div>
+  );
+}
+
+// 🏆 수주 정보·할 일 (tkbid 급여 자리): 계약을 따면 여기 카드가 생기고, 할 일을 체크. 저장은 일정 저장소에 'win:…'
+const WIN_TODO = ["계약서 작성·날인", "착수계 제출", "기획안·콘티 보고", "촬영", "편집·자막", "검수·수정", "납품", "준공계·대금 청구"];
+type Win = Item & { org?: string; amount?: number; period?: string; todos?: { t: string; done: boolean }[] };
+function Wins({ items, onSaved }: { items: Item[]; onSaved: () => void }) {
+  const wins = items.filter((x) => x.id.startsWith("win:")) as Win[];
+  const [form, setForm] = useState<{ title: string; org: string; amount: string; period: string } | null>(null);
+  const put = (w: Partial<Win> & { id: string }) => api(`/${encodeURIComponent(w.id)}`, "PUT", w).then(onSaved).catch(() => undefined);
+  const add = () => form?.title && void put({ id: "win:" + Date.now().toString(36), title: form.title, org: form.org, amount: +form.amount * 1e4 || 0, period: form.period, lane: "수주", date: iso(new Date()), status: "계획",
+    todos: WIN_TODO.map((t) => ({ t, done: false })) }).then(() => setForm(null));
+  return (
+    <div style={{ border: "1px solid #c4b5fd", background: "#faf5ff", borderRadius: 8, padding: 8, display: "grid", gap: 6 }}>
+      <div style={{ display: "flex", alignItems: "center" }}><b style={{ color: "#6d28d9", flex: 1 }}>🏆 수주 · 할 일</b>
+        <button type="button" onClick={() => setForm(form ? null : { title: "", org: "", amount: "", period: "" })}>{form ? "닫기" : "＋ 수주 추가"}</button></div>
+      {form ? <div style={{ display: "grid", gap: 4 }}>
+        {(["title", "org", "amount", "period"] as const).map((k) => <input key={k} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} placeholder={{ title: "사업명", org: "발주 기관·부서", amount: "계약금액 (만원)", period: "용역 기간 (예: 12/15~2/28)" }[k]} />)}
+        <button type="button" className="secondary-button" onClick={add}>저장 (기본 할 일 8개가 붙어요)</button></div> : null}
+      {!wins.length && !form ? <small className="muted">계약을 따면 ＋ 수주 추가로 넣어요. 표에서 진행상태를 '계약'으로 바꿔도 자동으로 생겨요.</small> : null}
+      {wins.map((w) => {
+        const td = w.todos ?? WIN_TODO.map((t) => ({ t, done: false })), n = td.filter((x) => x.done).length;
+        return (
+          <details key={w.id} open={n < td.length} style={{ background: "#fff", border: "1px solid #e9d5ff", borderRadius: 6, padding: "4px 6px" }}>
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>{w.title} <small style={{ color: "#6d28d9" }}>{n}/{td.length}</small></summary>
+            <small className="muted">{[w.org, w.amount ? `${Math.round(w.amount / 1e4).toLocaleString()}만원` : "", w.period].filter(Boolean).join(" · ")}</small>
+            {td.map((x, i) => <label key={i} style={{ display: "flex", gap: 6, fontSize: 13, textDecoration: x.done ? "line-through" : undefined, color: x.done ? "#94a3b8" : undefined }}>
+              <input type="checkbox" checked={x.done} onChange={() => void put({ id: w.id, todos: td.map((y, j) => (j === i ? { ...y, done: !y.done } : y)) })} />{x.t}</label>)}
+          </details>
+        );
+      })}
     </div>
   );
 }

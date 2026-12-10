@@ -28,6 +28,9 @@ export function BidTable() {
   const put = (id: string, patch: { status?: string; memo?: string }) => {
     setEv((x) => x.map((e) => (e.id === id ? { ...e, state: { ...e.state, ...patch } } : e)));
     void fetch(`/api/sales/${encodeURIComponent("공고:" + id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+    const e = ev.find((x) => x.id === id);  // '계약'으로 바꾸면 대시보드 왼쪽 '수주·할 일'에 카드가 생김
+    if (patch.status === "계약" && e) void fetch(`/api/schedule/${encodeURIComponent("win:" + id)}`, { method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: e.title.replace(/^\[[^\]]+\]\s*/, ""), org: e.f?.org || e.org || e.dept, amount: e.f?.win_amt || e.amount || 0, period: e.f?.period ?? "", lane: "수주", date: e.date, status: "계획" }) });
   };
   const rows = useMemo(() => {
     const lo = +min * 1e4 || 0, hi = +max * 1e4 || Infinity, [k, dir] = sort;
