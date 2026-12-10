@@ -51,3 +51,7 @@ tour_photo_api_key.txt
 meta_token.txt
 meta_app_secret.txt
 meta_page_tokens.json
+
+# 유튜브 업로드 OAuth (클라이언트·채널 토큰): git 제외
+youtube_client_secret.json
+youtube_token_*.json
