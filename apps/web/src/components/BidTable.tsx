@@ -2,15 +2,15 @@
 import { useEffect, useMemo, useState } from "react";
 
 type F = Partial<Record<"org" | "no" | "method" | "kind" | "rate" | "close" | "period" | "winner" | "person" | "tel" | "addr" | "region", string>> & { base?: number; win_amt?: number };
-type Ev = { work?: string; id: string; date: string; kind: string; title: string; org: string; dept: string; amount: number; firm?: string; src: string; link?: string; band?: string; fit?: string; hide?: string; f?: F; state?: { status?: string; memo?: string } };
+type Ev = { work?: string; id: string; date: string; kind: string; title: string; org: string; dept: string; amount: number; firm?: string; src: string; link?: string; band?: string; fit?: string; hide?: string; f?: F; state?: { status?: string; memo?: string; result?: string } };
 type Row = Record<string, string | number> & { id: string; link: string };
 const STEPS = ["", "미접촉", "연락함", "제안함", "계약", "보류"];
 const KINDS = ["전체", "공고", "계약", "예정", "지원"];
 const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const won = (n: number) => (n ? Math.round(n).toLocaleString() : "");
 const COLS: [string, string][] = [["no", "NO"], ["close", "입찰마감일"], ["qual", "자격"], ["org", "기관명"], ["scope", "용역범위"], ["title", "공고제목"], ["bid", "공고번호"], ["method", "계약방법"], ["kind", "구분"], ["base", "기초가격"], ["rate", "하한율"],
-  ["period", "용역제공기간"], ["winner", "낙찰기업"], ["win", "낙찰기업가"], ["ratio", "낙찰률"], ["person", "담당자"], ["tel", "연락처"], ["addr", "주소"], ["status", "진행상태"], ["memo", "메모"]];
-const W0: Record<string, number> = { no: 46, close: 150, qual: 70, org: 190, scope: 105, title: 330, bid: 120, method: 90, kind: 110, base: 100, rate: 60, period: 120, winner: 150, win: 100, ratio: 70, person: 160, tel: 120, addr: 150, status: 90, memo: 180 };
+  ["period", "용역제공기간"], ["winner", "낙찰기업"], ["win", "낙찰기업가"], ["ratio", "낙찰률"], ["person", "담당자"], ["tel", "연락처"], ["addr", "주소"], ["result", "결과물"], ["status", "진행상태"], ["memo", "메모"]];
+const W0: Record<string, number> = { no: 46, close: 150, qual: 70, org: 190, scope: 105, title: 330, bid: 120, method: 90, kind: 110, base: 100, rate: 60, period: 120, winner: 150, win: 100, ratio: 70, person: 160, tel: 120, addr: 150, result: 110, status: 90, memo: 180 };
 const NUM = new Set(["no", "base", "win", "ratio", "rate"]);
 
 // 자격: 나라장터(경쟁입찰 공고) / 1인수의(2,200만 이하) / 장애인(2,200만~5,500만, 장애인기업 확인서로 1인 견적) / 범위초과(5,500만 초과)
@@ -40,7 +40,7 @@ function toRow(e: Ev): Row {
   const close = (f.close || e.date || "").slice(0, 16), dd = e.kind === "공고" && close.slice(0, 10) >= today ? Math.round((+new Date(close.slice(0, 10)) - +new Date(today)) / 864e5) : null;
   return { id: e.id, link: e.link ?? "", no: 0, qual: qual(e, base || win || e.amount), org: f.org || e.org || e.dept, scope: scope(e.title), title: e.title, bid: f.no ?? "",
     method: f.method ?? "", kind: [e.kind, f.kind].filter(Boolean).join(" · "), base, rate: f.rate ? +f.rate : "", close: close + (dd !== null ? ` (D-${dd})` : ""), period: period(f.period),
-    winner: f.winner || e.firm || "", win, ratio: base && win ? +(win / base * 100).toFixed(2) : "", person: f.person ?? "", tel: f.tel ?? "", addr: f.addr ?? "", status: e.state?.status ?? "", memo: e.state?.memo ?? "" };
+    winner: f.winner || e.firm || "", win, ratio: base && win ? +(win / base * 100).toFixed(2) : "", person: f.person ?? "", tel: f.tel ?? "", addr: f.addr ?? "", result: e.state?.result ?? "", status: e.state?.status ?? "", memo: e.state?.memo ?? "" };
 }
 
 export function BidTable() {
@@ -64,7 +64,7 @@ export function BidTable() {
   const label = Object.fromEntries(COLS), cols = order.filter((k) => !hidden.includes(k));
   const move = (k: string, d: number) => { const o = [...order], i = o.indexOf(k), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setOrder(o); };
   useEffect(() => { void fetch("/api/sales/board").then((r) => r.json()).then((d) => setEv(d.events ?? [])); }, []);
-  const put = (id: string, patch: { status?: string; memo?: string }) => {
+  const put = (id: string, patch: { status?: string; memo?: string; result?: string }) => {
     setEv((x) => x.map((e) => (e.id === id ? { ...e, state: { ...e.state, ...patch } } : e)));
     void fetch(`/api/sales/${encodeURIComponent("공고:" + id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
     const e = ev.find((x) => x.id === id);  // '계약'으로 바꾸면 대시보드 왼쪽 '수주·할 일'에 카드가 생김
@@ -90,6 +90,13 @@ export function BidTable() {
     if (k === "bid") return r.bid && r.link ? <a href={r.link} target="_blank" rel="noreferrer">{r.bid}</a> : r.bid;
     if (k === "base" || k === "win") return won(+r[k]);
     if (k === "status") return <select value={String(r.status)} onChange={(e) => put(r.id, { status: e.target.value })}>{STEPS.map((s) => <option key={s} value={s}>{s || "-"}</option>)}</select>;
+    // 결과물: 찾은 영상 링크가 있으면 ▶, 없으면 🔍 유튜브에서 계약명+기관으로 바로 찾기, ✎ 로 링크 붙여 넣기
+    if (k === "result") {
+      const q = "https://www.youtube.com/results?search_query=" + encodeURIComponent(String(r.title).replace(/^\[[^\]]+\]\s*/, "") + " " + String(r.org).replace(/^부산광역시\s*/, ""));
+      const edit = () => { const v = prompt("결과물 영상 링크를 붙여 넣으세요 (지우려면 비우기)", String(r.result)); if (v !== null && v !== r.result) put(r.id, { result: v.trim() }); };
+      return <span>{r.result ? <a href={String(r.result)} target="_blank" rel="noreferrer" style={{ color: "#dc2626", fontWeight: 700 }}>▶ 보기</a> : <a href={q} target="_blank" rel="noreferrer" title="유튜브에서 찾아보기">🔍 찾기</a>}
+        <span onClick={edit} title="링크 붙여 넣기" style={{ cursor: "pointer", marginLeft: 6, color: "#94a3b8" }}>✎</span></span>;
+    }
     if (k === "memo") return <input defaultValue={String(r.memo)} onBlur={(e) => e.target.value !== r.memo && put(r.id, { memo: e.target.value })} style={{ width: 160 }} />;
     if (k === "qual") return <b style={{ color: QUAL_C[String(r.qual)] }}>{r.qual}</b>;
     return r[k];
@@ -121,7 +128,7 @@ export function BidTable() {
           <tbody>{rows.map((r) => <tr key={r.id}>{cols.map((k) => <td key={k} style={{ ...td, textAlign: NUM.has(k) ? "right" : "left", overflow: "hidden", textOverflow: "ellipsis" }} title={k === "title" ? String(r.title) : undefined}>{cell(r, k)}</td>)}</tr>)}</tbody>
         </table>
       </div>
-      <p className="muted" style={{ margin: "6px 0 0" }}>자격: <b style={{ color: QUAL_C.나라장터 }}>나라장터</b> 경쟁입찰 공고 · <b style={{ color: QUAL_C["1인수의"] }}>1인수의</b> 2,200만 이하(지금 바로 1인 견적) · <b style={{ color: QUAL_C.장애인 }}>장애인</b> 2,200만~5,500만(장애인기업 확인서 후 1인 견적) · <b style={{ color: QUAL_C.범위초과 }}>범위초과</b> 5,500만 초과. 열 경계(제목 오른쪽 끝)를 끌면 폭 조절, 두 번 누르면 원래 폭 · 제목을 끌거나 ◂▸로 순서 이동 · ✕로 숨기기 (이 기기에 기억).</p>
+      <p className="muted" style={{ margin: "6px 0 0" }}>자격: <b style={{ color: QUAL_C.나라장터 }}>나라장터</b> 경쟁입찰 공고 · <b style={{ color: QUAL_C["1인수의"] }}>1인수의</b> 2,200만 이하(지금 바로 1인 견적) · <b style={{ color: QUAL_C.장애인 }}>장애인</b> 2,200만~5,500만(장애인기업 확인서 후 1인 견적) · <b style={{ color: QUAL_C.범위초과 }}>범위초과</b> 5,500만 초과. 결과물: 🔍로 유튜브에서 찾고, 맞는 영상이면 ✎에 링크를 붙여 넣으면 ▶ 보기로 바뀌어요. 열 경계(제목 오른쪽 끝)를 끌면 폭 조절, 두 번 누르면 원래 폭 · 제목을 끌거나 ◂▸로 순서 이동 · ✕로 숨기기 (이 기기에 기억).</p>
     </div>
   );
 }
