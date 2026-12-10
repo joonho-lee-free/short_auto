@@ -124,6 +124,8 @@ def create_app(
     app.include_router(create_blog_router())
     from app.schedule import create_schedule_router
     app.include_router(create_schedule_router(root, outputs_dir))
+    from app.firms import create_firms_router  # 🥊 경쟁사 체급 (직원 수·장비)
+    app.include_router(create_firms_router(root))
     from app.sales import create_sales_router  # 🎯 영업 대상 (전수조사 부서 카드)
     app.include_router(create_sales_router(root))
     from app.markets import create_markets_router  # 🏪 상인회(부산 전통시장)

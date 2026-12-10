@@ -164,9 +164,14 @@ export function BidTable() {
 }
 
 // 🥊 경쟁사 카드: 최근 2년 계약을 낙찰기업별로 모음 (한 달만 보면 너무 적어서 기간 선택과 별개, 기관 분류만 따름)
-// 🔒 같은 부서를 2년 연속 수주 · 신규 = 2년간 1건. 누르면 위 표가 그 업체 계약만 보여 줌
+// 체급: 상 = 직원 10명↑ 또는 건당 평균 5,000만↑ · 중 = 직원 4~9명 또는 평균 2,200만~5,000만 · 하 = 그 아래 (직원 수 모르면 금액만)
+// 🔒 같은 부서 2년 연속 수주 · 신규 = 2년간 1건. 누르면 위 표가 그 업체 계약만 보여 줌
+type Firm = { staff_auto?: number; staff?: number | string; gear?: string };
+const GRADE_C: Record<string, string> = { 상: "#dc2626", 중: "#ea580c", 하: "#16a34a" };
 export function Rivals() {
-  const sc = useContext(SalesScope), [all, setAll] = useState(false);
+  const sc = useContext(SalesScope), [all, setAll] = useState(false), [grade, setGrade] = useState("하"), [find, setFind] = useState("");
+  const [firms, setFirms] = useState<Record<string, Firm>>({});
+  useEffect(() => { void fetch("/api/sales/firms").then((r) => r.json()).then(setFirms).catch(() => {}); }, []);
   if (!sc) return null;
   const since = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
   const m: Record<string, { n: number; sum: number; scope: Record<string, number>; org: Record<string, number>; yr: Record<string, Set<string>> }> = {};
@@ -179,23 +184,50 @@ export function Rivals() {
     (g.yr[e.dept] ??= new Set()).add(e.date.slice(0, 4));
   }
   const top = (o: Record<string, number>, n: number) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
-  const list = Object.entries(m).sort((a, b) => b[1].sum - a[1].sum);
-  if (!list.length) return <p className="muted">최근 2년 계약이 없어요.</p>;
+  const info = Object.entries(m).map(([firm, g]) => {
+    const f = firms[firm] ?? {}, staff = +(f.staff ?? 0) || f.staff_auto || 0, avg = g.sum / g.n;
+    const gr = staff >= 10 || avg >= 5e7 ? "상" : staff >= 4 || avg > 2.2e7 ? "중" : "하";
+    return { firm, g, f, staff, avg, gr, lock: Object.values(g.yr).some((s) => [...s].some((y) => s.has(String(+y + 1)))), scopes: top(g.scope, 1), orgs: top(g.org, 2) };
+  }).sort((a, b) => b.g.sum - a.g.sum);
+  const cnt = (x: string) => info.filter((i) => i.gr === x).length;
+  const list = info.filter((i) => (grade === "전체" || i.gr === grade) && (!find || `${i.firm} ${i.gr} ${Object.keys(i.g.scope).join(" ")} ${Object.keys(i.g.org).join(" ")} ${i.f.gear ?? ""}`.includes(find.trim())));
+  const edit = (firm: string, f: Firm) => {
+    const v = prompt(`${firm}
+직원 수 / 장비·메모 (예: 5 / 시네마 카메라, 드론)`, `${f.staff ?? f.staff_auto ?? ""} / ${f.gear ?? ""}`); if (v === null) return;
+    const [s, ...g] = v.split("/"), patch = { staff: s.trim(), gear: g.join("/").trim() };
+    setFirms((x) => ({ ...x, [firm]: { ...x[firm], ...patch } }));
+    void fetch(`/api/sales/${encodeURIComponent("업체:" + firm)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+  };
+  const pill = (on: boolean, c: string) => ({ fontSize: 12, padding: "2px 10px", borderRadius: 6, border: `1px solid ${c}`, background: on ? c : "#fff", color: on ? "#fff" : c, fontWeight: 700 });
+  const card = { width: 170, borderRadius: 6, background: "#fff", padding: "5px 8px", lineHeight: 1.35, fontSize: 12 } as const;
+  const ell = { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } as const;
   return (
-    <div className="org-cards" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-      {list.slice(0, all ? undefined : 24).map(([firm, g]) => {
-        const lock = Object.values(g.yr).some((s) => [...s].some((y) => s.has(String(+y + 1))));
-        return (
+    <div style={{ display: "grid", gap: 6 }}>
+      <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+        <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="🔍 업체명·용역범위·발주처·장비" style={{ width: 220, border: "1px solid #94a3b8", borderRadius: 6, padding: "3px 8px" }} />
+        {["하", "중", "상", "전체"].map((x) => <button key={x} type="button" style={pill(grade === x, GRADE_C[x] ?? "#0f172a")} onClick={() => setGrade(x)}>{x}{x !== "전체" ? ` ${cnt(x)}` : ` ${info.length}`}</button>)}
+        <span className="muted">상 = 직원 10명↑ 또는 평균 5,000만↑ · 중 = 직원 4~9명 또는 2,200만~5,000만 · 하 = 그 아래</span>
+      </div>
+      <div className="org-cards" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        <div style={{ ...card, border: "2px solid #16a34a", background: "#f0fdf4" }}>
+          <div style={{ fontWeight: 700 }}>⭐ 우리 회사 <b style={{ color: GRADE_C.하 }}>하</b></div>
+          <div>1인 · 영상·SNS</div>
+          <div className="muted">장애인기업 확인서 진행 중</div>
+          <div className="muted">같은 체급(하) {cnt("하")}곳과 경쟁</div>
+        </div>
+        {list.slice(0, all ? undefined : 24).map(({ firm, g, f, staff, avg, gr, lock, scopes, orgs }) => (
           <div key={firm} onClick={() => sc.setFirm(sc.firm === firm ? "" : firm)} title="누르면 위 표가 이 업체 계약만 보여요"
-            style={{ width: 170, border: sc.firm === firm ? "2px solid #0f172a" : "1px solid #d1d5db", borderRadius: 6, background: "#fff", padding: "5px 8px", lineHeight: 1.35, cursor: "pointer", fontSize: 12 }}>
-            <div style={{ fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lock ? "🔒 " : ""}{firm.replace(/주식회사|(주)/g, "").trim() || firm}{g.n === 1 ? <small style={{ color: "#16a34a", marginLeft: 4 }}>신규</small> : null}</div>
+            style={{ ...card, border: sc.firm === firm ? "2px solid #0f172a" : "1px solid #d1d5db", cursor: "pointer" }}>
+            <div style={{ fontWeight: 700, ...ell }}><b style={{ color: GRADE_C[gr] }}>{gr}</b> {lock ? "🔒" : ""}{firm.replace(/주식회사|\(주\)/g, "").trim() || firm}{g.n === 1 ? <small style={{ color: "#16a34a", marginLeft: 4 }}>신규</small> : null}</div>
             <div><b style={{ fontSize: 14 }}>{won(g.sum)}원</b> <span className="muted">{g.n}건</span></div>
-            <div className="muted" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>평균 {won(g.sum / g.n)} · {top(g.scope, 1)[0]}</div>
-            <div className="muted" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{top(g.org, 2).join(", ")}</div>
+            <div className="muted" style={ell}>평균 {won(avg)} · {scopes[0]}</div>
+            <div className="muted" style={ell}>{orgs.join(", ")}</div>
+            <div style={{ ...ell, color: "#475569" }}>👥 {staff ? `${staff}명${f.staff ? "" : "(국민연금)"}` : "직원 ?"}{f.gear ? ` · ${f.gear}` : ""}
+              <span onClick={(e) => { e.stopPropagation(); edit(firm, f); }} title="직원 수·장비 적기" style={{ marginLeft: 4, color: "#94a3b8" }}>✎</span></div>
           </div>
-        );
-      })}
-      {list.length > 24 ? <button type="button" onClick={() => setAll(!all)} style={{ width: 170 }}>{all ? "▲ 상위 24곳만" : `▼ 나머지 ${list.length - 24}곳 더 보기`}</button> : null}
+        ))}
+        {list.length > 24 ? <button type="button" onClick={() => setAll(!all)} style={{ width: 170 }}>{all ? "▲ 상위 24곳만" : `▼ 나머지 ${list.length - 24}곳 더 보기`}</button> : null}
+      </div>
     </div>
   );
 }

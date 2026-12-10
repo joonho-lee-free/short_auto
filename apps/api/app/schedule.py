@@ -50,6 +50,10 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         from app.gonggo import collect
         try: collect(root)
         except Exception as e: print("공고 수집 실패:", e)
+        try:  # 🥊 경쟁사 직원 수 (국민연금 가입자 수, 새 업체만)
+            from app.firms import collect as firms; from app.sales import board
+            firms(root, sorted({(e.get("f") or {}).get("winner") or e.get("firm") or "" for e in board(root)["events"] if e["kind"] == "계약"} - {""}))
+        except Exception as e: print("경쟁사 직원 수 실패:", e)
         from app.markets import collect as markets  # 🏪 상인회: 부산 전통시장 명단 + 지원사업 선정 뉴스
         try: markets(root)
         except Exception as e: print("시장 수집 실패:", e)
@@ -202,7 +206,8 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 raw = json.dumps({"content": content, "progress": {v["folder"]: progress(v["folder"]) for v in content.values()},
                                   "cards": json.loads(cards.read_text("utf-8")) if cards.exists() else None,
                                   "markets": json.loads(mk.read_text("utf-8")) if mk.exists() else None,
-                                  "channels": json.loads(chf.read_text("utf-8")) if chf.exists() else None}, ensure_ascii=False, sort_keys=True)
+                                  "channels": json.loads(chf.read_text("utf-8")) if chf.exists() else None,
+                                  "staff": json.loads((ops / "영업" / "직원.json").read_text("utf-8")) if (ops / "영업" / "직원.json").exists() else None}, ensure_ascii=False, sort_keys=True)
                 if raw != last: call(cfg, "", json.loads(raw)); last = raw
                 for iid, v in content.items():  # 완성 영상 미리보기: 바뀐 것만 클라우드 저장소로 바로 올림
                     if not v.get("video"): continue
