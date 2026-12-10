@@ -955,3 +955,8 @@ dd {
 .sch-grid .sch-chip { background: transparent !important; border: 0 !important; padding: 0 2px; font-weight: 600; }
 .sch-grid .sch-chip[style*="rgb(255, 255, 255)"] { filter: none; }
 @media (max-width: 760px) { .sch-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* 📋 공고 표: 열 옮기기·숨기기 단추는 마우스를 올릴 때만 */
+th .col-ctl { color: #94a3b8; padding: 0 2px; visibility: hidden; cursor: pointer; }
+th:hover .col-ctl { visibility: visible; }
+th .col-ctl:hover { color: #0f172a; }
