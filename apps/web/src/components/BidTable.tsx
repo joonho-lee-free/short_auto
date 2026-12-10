@@ -1,8 +1,11 @@
 // 📋 표로 보기: 공고·계약·발주예정을 엑셀처럼 한 줄씩. 열 눌러 정렬, 검색·금액·구분 필터, 엑셀(CSV) 받기, 진행상태·메모.
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+// 위쪽 영업·공공의 기간·기관 카드·일 종류·검색을 표에도 그대로 적용 (SalesPanel 이 채워 줌)
+export type Scope = { from: string; to: string; otype: string; work: string; q: string };
+export const SalesScope = createContext<Scope | null>(null);
 
 type F = Partial<Record<"org" | "no" | "method" | "kind" | "rate" | "close" | "period" | "winner" | "person" | "tel" | "addr" | "region", string>> & { base?: number; win_amt?: number };
-type Ev = { work?: string; id: string; date: string; kind: string; title: string; org: string; dept: string; amount: number; firm?: string; src: string; link?: string; band?: string; fit?: string; hide?: string; f?: F; state?: { status?: string; memo?: string; result?: string } };
+type Ev = { otype?: string; one?: boolean; direct?: boolean; work?: string; id: string; date: string; kind: string; title: string; org: string; dept: string; amount: number; firm?: string; src: string; link?: string; band?: string; fit?: string; hide?: string; f?: F; state?: { status?: string; memo?: string; result?: string } };
 type Row = Record<string, string | number> & { id: string; link: string };
 const STEPS = ["", "미접촉", "연락함", "제안함", "계약", "보류"];
 const KINDS = ["전체", "공고", "계약", "예정", "지원"];
@@ -49,6 +52,11 @@ export function BidTable() {
   const [sort, setSort] = useState<[string, number]>(["close", -1]);
   // 기본은 이번 달 건만, 검색어를 넣으면 기간과 상관없이 전체에서 찾음
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const sc = useContext(SalesScope);
+  const inScope = (e: Ev) => !sc || ((sc.otype === "전체" || e.otype === sc.otype)
+    && (sc.work === "전체" || (sc.work === "1인 수주 가능" ? e.one : sc.work === "직접 제안(1인 견적)" ? e.direct : e.work === sc.work))
+    && (!sc.q || `${e.title} ${e.dept} ${e.org}`.includes(sc.q.trim()))
+    && (!!q || !!sc.q || (e.date.slice(0, 7) >= sc.from && e.date.slice(0, 7) <= sc.to)));
   const months = useMemo(() => [...new Set(ev.map((e) => e.date.slice(0, 7)))].filter(Boolean).sort().reverse(), [ev]);
   const [order, setOrderRaw] = useState<string[]>(() => { const s = JSON.parse(localStorage.getItem("bid_cols2") || "null") as string[] | null; return s && s.length === COLS.length && COLS.every(([k]) => s.includes(k)) ? s : COLS.map(([k]) => k); });
   const [hidden, setHiddenRaw] = useState<string[]>(() => JSON.parse(localStorage.getItem("bid_hidden") || "[]"));
@@ -76,11 +84,11 @@ export function BidTable() {
   };
   const rows = useMemo(() => {
     const lo = +min * 1e4 || 0, hi = +max * 1e4 || Infinity, [k, dir] = sort;
-    const r = ev.filter((e) => e.kind !== "적기" && (kind === "전체" || e.kind === kind) && (!!q || month === "전체" || e.date.startsWith(month))).map(toRow)
+    const r = ev.filter((e) => e.kind !== "적기" && (kind === "전체" || e.kind === kind) && (sc ? inScope(e) : !!q || month === "전체" || e.date.startsWith(month))).map(toRow)
       .filter((x) => { const a = +x.base || +x.win; return (!q || Object.values(x).join(" ").includes(q)) && (!a || (a >= lo && a <= hi)) && (!(min || max) || a); })
       .sort((a, b) => (NUM.has(k) ? (+a[k] || 0) - (+b[k] || 0) : String(a[k]).localeCompare(String(b[k]))) * dir);
     return r.map((x, i): Row => ({ ...x, no: i + 1 }));
-  }, [month, ev, q, kind, min, max, sort]);
+  }, [sc, month, ev, q, kind, min, max, sort]);
   const csv = () => {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const body = [cols.map((k) => label[k]), ...rows.map((r) => cols.map((k) => r[k]))].map((l) => l.map(esc).join(",")).join("\r\n");
@@ -112,9 +120,9 @@ export function BidTable() {
     <div style={{ fontSize: 12 }}>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 기관·공고명·공고번호·낙찰기업" style={{ width: 260, border: "2px solid #2563eb", borderRadius: 6, padding: "4px 8px" }} />
-        <select value={month} onChange={(e) => setMonth(e.target.value)} title="기간 (검색할 땐 전체에서 찾아요)">
+        {sc ? <span className="muted">{sc.otype !== "전체" ? sc.otype + " · " : ""}{sc.from === sc.to ? sc.from.replace("-", "년 ") + "월" : `${sc.from} ~ ${sc.to}`}</span> : <select value={month} onChange={(e) => setMonth(e.target.value)} title="기간 (검색할 땐 전체에서 찾아요)">
           <option value="전체">전체 기간</option>{months.map((m) => <option key={m} value={m}>{m.replace("-", "년 ")}월</option>)}
-        </select>
+        </select>}
         {KINDS.map((k) => <button key={k} type="button" onClick={() => setKind(k)} style={{ padding: "3px 10px", borderRadius: 6, border: "1px solid #0f172a", background: kind === k ? "#0f172a" : "#fff", color: kind === k ? "#fff" : "#0f172a" }}>{k}</button>)}
         <b>금액</b><input value={min} onChange={(e) => setMin(e.target.value)} placeholder="최소" style={{ width: 60 }} />만원 ~ <input value={max} onChange={(e) => setMax(e.target.value)} placeholder="최대" style={{ width: 60 }} />만원
         <button type="button" onClick={csv}>📥 엑셀(CSV) 받기</button>
