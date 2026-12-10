@@ -46,3 +46,8 @@ blog_auto/clients/*/posts/*/images/
 tour_api_key.txt
 사진/
 tour_photo_api_key.txt
+
+# 메타(인스타·페북) 토큰·앱 시크릿: 절대 git에 올리지 않음
+meta_token.txt
+meta_app_secret.txt
+meta_page_tokens.json
