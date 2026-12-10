@@ -47,6 +47,9 @@ export function BidTable() {
   const [ev, setEv] = useState<Ev[]>([]);
   const [q, setQ] = useState(""), [kind, setKind] = useState("전체"), [min, setMin] = useState(""), [max, setMax] = useState("");
   const [sort, setSort] = useState<[string, number]>(["close", -1]);
+  // 기본은 이번 달 건만, 검색어를 넣으면 기간과 상관없이 전체에서 찾음
+  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const months = useMemo(() => [...new Set(ev.map((e) => e.date.slice(0, 7)))].filter(Boolean).sort().reverse(), [ev]);
   const [order, setOrderRaw] = useState<string[]>(() => { const s = JSON.parse(localStorage.getItem("bid_cols2") || "null") as string[] | null; return s && s.length === COLS.length && COLS.every(([k]) => s.includes(k)) ? s : COLS.map(([k]) => k); });
   const [hidden, setHiddenRaw] = useState<string[]>(() => JSON.parse(localStorage.getItem("bid_hidden") || "[]"));
   const setOrder = (v: string[]) => { setOrderRaw(v); localStorage.setItem("bid_cols2", JSON.stringify(v)); };
@@ -73,11 +76,11 @@ export function BidTable() {
   };
   const rows = useMemo(() => {
     const lo = +min * 1e4 || 0, hi = +max * 1e4 || Infinity, [k, dir] = sort;
-    const r = ev.filter((e) => e.kind !== "적기" && (kind === "전체" || e.kind === kind)).map(toRow)
+    const r = ev.filter((e) => e.kind !== "적기" && (kind === "전체" || e.kind === kind) && (!!q || month === "전체" || e.date.startsWith(month))).map(toRow)
       .filter((x) => { const a = +x.base || +x.win; return (!q || Object.values(x).join(" ").includes(q)) && (!a || (a >= lo && a <= hi)) && (!(min || max) || a); })
       .sort((a, b) => (NUM.has(k) ? (+a[k] || 0) - (+b[k] || 0) : String(a[k]).localeCompare(String(b[k]))) * dir);
     return r.map((x, i): Row => ({ ...x, no: i + 1 }));
-  }, [ev, q, kind, min, max, sort]);
+  }, [month, ev, q, kind, min, max, sort]);
   const csv = () => {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const body = [cols.map((k) => label[k]), ...rows.map((r) => cols.map((k) => r[k]))].map((l) => l.map(esc).join(",")).join("\r\n");
@@ -109,10 +112,13 @@ export function BidTable() {
     <div style={{ fontSize: 12 }}>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 기관·공고명·공고번호·낙찰기업" style={{ width: 260, border: "2px solid #2563eb", borderRadius: 6, padding: "4px 8px" }} />
+        <select value={month} onChange={(e) => setMonth(e.target.value)} title="기간 (검색할 땐 전체에서 찾아요)">
+          <option value="전체">전체 기간</option>{months.map((m) => <option key={m} value={m}>{m.replace("-", "년 ")}월</option>)}
+        </select>
         {KINDS.map((k) => <button key={k} type="button" onClick={() => setKind(k)} style={{ padding: "3px 10px", borderRadius: 6, border: "1px solid #0f172a", background: kind === k ? "#0f172a" : "#fff", color: kind === k ? "#fff" : "#0f172a" }}>{k}</button>)}
         <b>금액</b><input value={min} onChange={(e) => setMin(e.target.value)} placeholder="최소" style={{ width: 60 }} />만원 ~ <input value={max} onChange={(e) => setMax(e.target.value)} placeholder="최대" style={{ width: 60 }} />만원
         <button type="button" onClick={csv}>📥 엑셀(CSV) 받기</button>
-        <span className="muted">총 {rows.length}건 · 열 제목을 누르면 정렬</span>
+        <span className="muted">{q && month !== "전체" ? "검색은 전체 기간에서 · " : ""}총 {rows.length}건 · 열 제목을 누르면 정렬</span>
       </div>
       {hidden.length ? <div style={{ marginBottom: 6 }}>숨긴 열: {hidden.map((k) => <button key={k} type="button" onClick={() => setHidden(hidden.filter((x) => x !== k))} style={{ fontSize: 11, marginRight: 4 }}>{label[k]} 다시 보기</button>)}
         <button type="button" style={{ fontSize: 11 }} onClick={() => { setHidden([]); setOrder(COLS.map(([k]) => k)); }}>열 처음대로</button></div> : null}
