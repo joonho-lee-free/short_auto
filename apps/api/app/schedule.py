@@ -157,6 +157,45 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 "pct": round(sum(s["done"] / max(s["total"], 1) for s in steps) / len(steps) * 100),
                 "scenes": [{"n": i, "img": url(i) if has(i, "start.png") else "", "voice": has(i, "voice.wav"), "video": has(i, "video.mp4")} for i in ids]}
 
+    def pub_targets() -> list:
+        from app.publish import targets
+        try: return targets(root)
+        except Exception: return []
+
+    def publish_item(iid: str, memo: str) -> tuple:
+        """🚀 승인·발행: memo = {"to", "title", "desc", "comment", "privacy"} → (결과 글, 첫 성공 링크)"""
+        from app.publish import publish
+        v, o = scan()[iid], json.loads(memo or "{}")
+        if not v.get("video"): raise RuntimeError("완성 영상이 없어요")
+        res = publish(root, v["video"], o.get("to") or [], o.get("title", ""), o.get("desc", ""), o.get("comment", ""), o.get("privacy") or "public")
+        names = {t["key"]: t["name"] for t in pub_targets()}
+        ok = [u for u in res.values() if not u.startswith("실패")]
+        msg = "\n".join(f"{names.get(k, k)}: {u}" for k, u in res.items())
+        return (msg if ok else "실패 · " + msg), (ok[0] if ok else "")
+
+    jobs: list = []  # 서버 PC 화면에서 누른 발행 (클라우드 commands와 같은 모양)
+
+    @r.get("/publish/targets")
+    def publish_targets(): return pub_targets()
+
+    @r.post("/command")
+    def command(body: dict):
+        iid, pb = body.get("id", ""), body.get("publish") or {}
+        if body.get("action") != "publish" or iid not in scan(): raise HTTPException(400, "서버 PC 화면에서는 발행만 돼요")
+        if not pb.get("to") or not str(pb.get("title", "")).strip(): raise HTTPException(400, "올릴 곳과 제목을 정해 주세요")
+        job = {"item": iid, "action": "publish", "memo": "", "status": "받음", "message": "올리는 중", "at": time.strftime("%m-%d %H:%M")}
+        jobs.insert(0, job)
+        def run():
+            try:
+                job["message"], link = publish_item(iid, json.dumps(pb, ensure_ascii=False)); job["status"] = "실패" if job["message"].startswith("실패") else "완료"
+                if link: d = load(); d[iid] = {**d.get(iid, {}), "status": "완료", "link": link, "id": iid}; save(d)
+            except Exception as e: job["status"], job["message"] = "실패", str(e)
+        threading.Thread(target=run, daemon=True).start()
+        return job
+
+    @r.get("/commands")
+    def commands(id: str = ""): return [j for j in jobs if j["item"] == id][:5]
+
     def push_loop():
         """☁ 클라우드 대시보드(busan6576)와 주고받기. 15초마다 지시(다시 합치기)를 받아 실행하고,
         1분마다 콘텐츠 일정·제작 진행·부서 카드와 완성 영상 미리보기를 바뀐 것만 올림."""
@@ -183,6 +222,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                                cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=1500)
             if p.returncode: raise RuntimeError((p.stderr or p.stdout).strip()[-300:] or "Claude 실행 실패")
             return p.stdout.strip()[-400:] + " → " + merge(iid)
+        link = ""
         while True:
             time.sleep(15); tick += 1
             if not cfg_file.exists(): continue
@@ -192,10 +232,11 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                     try:
                         if c["action"] == "collect": refresh(); msg = "공고를 새로 받았어요"
                         elif c["action"] == "edit": msg = edit(c["item"], c.get("memo", ""))
+                        elif c["action"] == "publish": msg, link = publish_item(c["item"], c.get("memo", ""))
                         else: msg = merge(c["item"])
-                        st = "완료"
+                        st = "완료" if not msg.startswith("실패") else "실패"
                     except Exception as e: msg, st = str(e) or e.__class__.__name__, "실패"
-                    call(cfg, "/command", {"cid": c["cid"], "status": st, "message": msg}); did_cmd = True
+                    call(cfg, "/command", {"cid": c["cid"], "status": st, "message": msg, **({"link": link} if c["action"] == "publish" and link else {})}); did_cmd = True; link = ""
                 if gonggo_file.exists() and gonggo_file.stat().st_mtime != g_mtime:  # 새로 모은 공고를 클라우드로
                     m = gonggo_file.stat().st_mtime; call(cfg, "/gonggo", json.loads(gonggo_file.read_text("utf-8"))); g_mtime = m
                 if tick % 4 and not did_cmd: continue
@@ -207,6 +248,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                                   "cards": json.loads(cards.read_text("utf-8")) if cards.exists() else None,
                                   "markets": json.loads(mk.read_text("utf-8")) if mk.exists() else None,
                                   "channels": json.loads(chf.read_text("utf-8")) if chf.exists() else None,
+                                  "targets": pub_targets(),
                                   "staff": json.loads((ops / "영업" / "직원.json").read_text("utf-8")) if (ops / "영업" / "직원.json").exists() else None}, ensure_ascii=False, sort_keys=True)
                 if raw != last: call(cfg, "", json.loads(raw)); last = raw
                 for iid, v in content.items():  # 완성 영상 미리보기: 바뀐 것만 클라우드 저장소로 바로 올림

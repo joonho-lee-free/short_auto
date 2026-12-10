@@ -1,0 +1,71 @@
+"""🚀 승인된 영상을 유튜브·페이스북·인스타에 올리고 첫 댓글까지 단다.
+대상 키: yt:<핸들> / fb:<페이지ID> / ig:<페이지ID>  (토큰은 서버 PC 파일에만 있음)
+"""
+import json, time, urllib.parse, urllib.request, uuid
+from pathlib import Path
+
+from app.channels import G, YOUTUBE, graph, meta_pages
+from app import youtube_upload as yt
+
+
+def targets(root: Path) -> list:
+    """대시보드에 보여 줄 발행 대상 (토큰 없이 이름만)."""
+    out = [{"key": f"yt:{h}", "name": f"유튜브 · {n}"} for n, h in YOUTUBE if (root / f"youtube_token_{h}.json").exists()]
+    try: pages = meta_pages(root)
+    except Exception: pages = []
+    for p in pages:
+        out.append({"key": f"fb:{p['id']}", "name": f"페이스북 · {p['name']}"})
+        if p.get("ig"): out.append({"key": f"ig:{p['id']}", "name": f"인스타 · {p['ig_name']}"})
+    return out
+
+
+def post(url: str, data: bytes | None = None, headers: dict | None = None) -> dict:
+    try: return json.loads(urllib.request.urlopen(urllib.request.Request(url, data if data is not None else b"", headers or {}, method="POST"), timeout=900).read())
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        try: msg = json.loads(body).get("error", {}).get("message") or body
+        except Exception: msg = body
+        raise RuntimeError(msg[:300]) from None
+
+
+def facebook(p: dict, video: Path, title: str, desc: str, comment: str) -> str:
+    b = uuid.uuid4().hex; parts = b""
+    for k, v in {"title": title, "description": desc or title, "access_token": p["token"]}.items():
+        parts += f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+    parts += f'--{b}\r\nContent-Disposition: form-data; name="source"; filename="video.mp4"\r\nContent-Type: video/mp4\r\n\r\n'.encode() + video.read_bytes() + f"\r\n--{b}--\r\n".encode()
+    vid = post(f"https://graph-video.facebook.com/v21.0/{p['id']}/videos", parts, {"Content-Type": f"multipart/form-data; boundary={b}"})["id"]
+    if comment: post(G + f"{vid}/comments?" + urllib.parse.urlencode({"message": comment, "access_token": p["token"]}))
+    return f"https://www.facebook.com/{p['id']}/videos/{vid}"
+
+
+def instagram(p: dict, video: Path, caption: str, comment: str, user_token: str) -> str:
+    t, data = p["token"], video.read_bytes()
+    c = post(G + f"{p['ig']}/media?" + urllib.parse.urlencode({"media_type": "REELS", "upload_type": "resumable", "caption": caption, "share_to_feed": "true", "access_token": t}))
+    post(f"https://rupload.facebook.com/ig-api-upload/v21.0/{c['id']}", data, {"Authorization": f"OAuth {user_token}", "offset": "0", "file_size": str(len(data)), "Content-Type": "application/octet-stream"})  # 올리기는 사용자 토큰만 받아 줌
+    for _ in range(60):  # 인스타가 영상을 처리할 때까지 (최대 10분)
+        st = graph(c["id"], t, fields="status_code").get("status_code")
+        if st == "FINISHED": break
+        if st == "ERROR": raise RuntimeError("인스타가 영상을 처리하지 못했어요")
+        time.sleep(10)
+    else: raise RuntimeError("인스타 영상 처리가 너무 오래 걸려요")
+    mid = post(G + f"{p['ig']}/media_publish?" + urllib.parse.urlencode({"creation_id": c["id"], "access_token": t}))["id"]
+    if comment: post(G + f"{mid}/comments?" + urllib.parse.urlencode({"message": comment, "access_token": t}))
+    return graph(mid, t, fields="permalink").get("permalink", "")
+
+
+def publish(root: Path, video: str, to: list, title: str, desc: str = "", comment: str = "", privacy: str = "public") -> dict:
+    """{대상키: 링크 또는 '실패: 이유'} — 한 곳이 실패해도 나머지는 계속."""
+    f = root / video; pages = {p["id"]: p for p in meta_pages(root)} if any(k[:3] in ("fb:", "ig:") for k in to) else {}
+    out = {}
+    for k in to:
+        kind, ref = k.split(":", 1)
+        try:
+            if kind == "yt":
+                url = yt.upload(root, ref, str(f), title, desc, privacy=privacy)
+                if comment: yt.comment(root, ref, url.rsplit("/", 1)[1], comment)
+            elif kind == "fb": url = facebook(pages[ref], f, title, desc, comment)
+            elif kind == "ig": url = instagram(pages[ref], f, "\n\n".join(x for x in (title, desc) if x), comment, (root / "meta_token.txt").read_text("utf-8").strip())
+            else: raise RuntimeError("알 수 없는 대상")
+            out[k] = url
+        except Exception as e: out[k] = f"실패: {e}"
+    return out

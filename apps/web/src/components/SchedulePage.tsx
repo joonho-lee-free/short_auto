@@ -223,6 +223,7 @@ function Detail({ item, day, original, onSave, onClose, onDelete, onOpen }: {
         </div>
       ) : null}
       {f.auto && f.folder ? <Progress folder={f.folder} /> : null}
+      {f.auto && f.video ? <Publish id={f.id} title={f.title} /> : null}
       <input value={f.title} placeholder="제목" disabled={f.auto} onChange={(e) => set({ title: e.target.value })} />
       <div style={{ display: "flex", gap: 6 }}>
         <select value={f.lane} disabled={f.auto} onChange={(e) => set({ lane: e.target.value })}>{Object.keys(LANES).map((l) => <option key={l}>{l}</option>)}</select>
@@ -278,6 +279,44 @@ function Progress({ folder }: { folder: string }) {
     </div>
   );
 }
+
+// 🚀 승인하고 발행: 고른 채널(유튜브·페북·인스타)에 완성 영상 + 제목·설명 + 첫 댓글을 올림 (서버 PC가 실행, 결과 링크는 여기와 '게시 링크'에)
+type Cmd = { action: string; memo?: string; status: string; message: string; at: string };
+type Target = { key: string; name: string };
+const MAIN = ["yt:liveinbusan", "fb:615331588487172", "ig:615331588487172"];
+function Publish({ id, title }: { id: string; title: string }) {
+  const [ts, setTs] = useState<Target[]>([]), [to, setTo] = useState<string[]>(MAIN), [t, setT] = useState(title), [desc, setDesc] = useState(""),
+    [comment, setComment] = useState(""), [privacy, setPrivacy] = useState("public"), [rows, setRows] = useState<Cmd[]>([]), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const get = () => api(`/commands?id=${encodeURIComponent(id)}`).then((r: Cmd[]) => setRows(r.filter((x) => x.action === "publish"))).catch(() => undefined);
+  useEffect(() => { void api("/publish/targets").then(setTs).catch(() => undefined); void get(); const i = setInterval(get, 5000); return () => clearInterval(i); }, [id]);
+  const running = rows.some((r) => r.status === "대기" || r.status === "받음");
+  const go = async () => {
+    const names = ts.filter((x) => to.includes(x.key)).map((x) => x.name);
+    if (!confirm(`이 영상을 올릴까요? (되돌리려면 각 채널에서 직접 지워야 해요)\n\n${names.join("\n")}${to.some((k) => k.startsWith("yt:")) ? `\n\n유튜브 공개 범위: ${PRIV[privacy]}` : ""}`)) return;
+    setBusy(true); setErr("");
+    try { await api("/command", "POST", { id, action: "publish", publish: { to, title: t, desc, comment, privacy } }); await get(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  const last = rows[0];
+  return (
+    <div style={{ border: "2px solid #16a34a", borderRadius: 8, padding: 10, display: "grid", gap: 6 }}>
+      <b>🚀 승인하고 발행</b>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", fontSize: 13 }}>
+        {ts.map((x) => <label key={x.key}><input type="checkbox" checked={to.includes(x.key)} onChange={(e) => setTo(e.target.checked ? [...to, x.key] : to.filter((k) => k !== x.key))} /> {x.name}</label>)}
+        {!ts.length ? <small style={{ color: "#94a3b8" }}>연결된 채널을 불러오는 중…</small> : null}
+      </div>
+      <input value={t} placeholder="제목" onChange={(e) => setT(e.target.value)} />
+      <textarea rows={3} value={desc} placeholder="설명 (유튜브 설명 · 페북/인스타 본문)" onChange={(e) => setDesc(e.target.value)} />
+      <input value={comment} placeholder="첫 댓글 (비우면 안 달아요)" onChange={(e) => setComment(e.target.value)} />
+      {to.some((k) => k.startsWith("yt:")) ? <select value={privacy} onChange={(e) => setPrivacy(e.target.value)}>{Object.entries(PRIV).map(([k, v]) => <option key={k} value={k}>유튜브 {v}</option>)}</select> : null}
+      <button type="button" className="primary-button" disabled={busy || running || !to.length || !t.trim()} onClick={() => void go()}>{running ? "⏳ 올리는 중… (몇 분 걸려요)" : "🚀 승인하고 발행"}</button>
+      {err ? <small style={{ color: "#dc2626" }}>{err}</small> : null}
+      {last && !running ? <div style={{ fontSize: 12, color: last.status === "완료" ? "#16a34a" : "#dc2626", whiteSpace: "pre-wrap", wordBreak: "break-all" }}>
+        {last.at} {last.status}{"\n"}{last.message.split("\n").map((l, i) => { const m = l.match(/^(.*?): (https?:\/\/\S+)$/); return <span key={i}>{m ? <>{m[1]}: <a href={m[2]} target="_blank" rel="noreferrer">{m[2]}</a></> : l}{"\n"}</span>; })}
+      </div> : null}
+    </div>
+  );
+}
+const PRIV: Record<string, string> = { public: "공개", unlisted: "일부공개(링크만)", private: "비공개" };
 
 // 칩 글자: 휴대폰에서는 상태 기호·[계약]·"제안 적기 ·" 같은 머리말을 숨기고 제목만 (CSS .sch-ico)
 function ChipText({ it }: { it: Item }) {
