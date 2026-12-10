@@ -70,3 +70,10 @@ def upload(root: Path, channel: str, video: str, title: str, desc: str = "", tag
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     if sys.argv[1:2] == ["login"]: print("연결된 채널:", login(ROOT, sys.argv[2]))
+    elif sys.argv[1:2] == ["upload"]:  # upload <채널> <영상> <제목> [private|unlisted|public]
+        ch, video, title = sys.argv[2:5]; privacy = (sys.argv[5:6] or ["private"])[0]
+        me = api(ROOT, ch, "channels?part=snippet&mine=true")["items"][0]["snippet"]["title"]
+        print(f"채널 확인: {me}\n업로드 중: {Path(video).name} ({Path(video).stat().st_size // 1024:,} KB) → {privacy}")
+        url = upload(ROOT, ch, video, title, privacy=privacy); print("완료:", url)
+        v = api(ROOT, ch, "videos?part=snippet,status&id=" + url.rsplit("/", 1)[1])["items"][0]
+        print(f"확인: {v['snippet']['channelTitle']} / {v['snippet']['title']} / 공개 상태 = {v['status']['privacyStatus']}")
