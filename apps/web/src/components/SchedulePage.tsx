@@ -1,7 +1,7 @@
 // 📅 일정 달력 (저장·폴더 연동은 apps/api/app/schedule.py)
 import { useEffect, useState } from "react";
 import { SalesPanel } from "./SalesPanel";
-import { BidTable } from "./BidTable";
+import { BidTable, Rivals } from "./BidTable";
 
 type Item = {
   id: string; title: string; lane: string; date: string; status: string; memo?: string; folder?: string;
@@ -101,6 +101,7 @@ export function SchedulePage() {
         {error ? <p className="status-banner status-banner--warning" onClick={() => setError("")}>{error}</p> : null}
         <SalesPanel key={sales ?? ""} focus={sales || undefined} ym={`${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`} onYm={(v) => setMonth(new Date(+v.slice(0, 4), +v.slice(5) - 1, 1))}>
         <Fold title="📋 공고·계약 표" sub="열 눌러 정렬 · 검색 · 금액 필터 · 엑셀 받기 · 진행상태·메모"><BidTable /></Fold>
+        <div style={{ marginTop: 6 }}><Fold title="🥊 경쟁사" sub="최근 2년 낙찰기업 · 수주액 순 · 🔒 같은 부서 2년 연속 · 누르면 표가 그 업체 계약만"><Rivals /></Fold></div>
         <div className="sch-row"><div className="sch-main" id="sales">
         <header className="sch-head">
           {wide ? <button type="button" className="sch-toggle" title="왼쪽 패널 펼치기" onClick={() => setWide(false)}>☰</button> : null}

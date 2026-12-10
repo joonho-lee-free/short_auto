@@ -1,11 +1,11 @@
 // 📋 표로 보기: 공고·계약·발주예정을 엑셀처럼 한 줄씩. 열 눌러 정렬, 검색·금액·구분 필터, 엑셀(CSV) 받기, 진행상태·메모.
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 // 위쪽 영업·공공의 기간·기관 카드·일 종류·검색을 표에도 그대로 적용 (SalesPanel 이 채워 줌)
-export type Scope = { from: string; to: string; otype: string; work: string; q: string };
+export type Scope = { from: string; to: string; otype: string; work: string; q: string; firm: string; setFirm: (f: string) => void; events: Ev[] };
 export const SalesScope = createContext<Scope | null>(null);
 
 type F = Partial<Record<"org" | "no" | "method" | "kind" | "rate" | "close" | "period" | "winner" | "person" | "tel" | "addr" | "region", string>> & { base?: number; win_amt?: number };
-type Ev = { otype?: string; one?: boolean; direct?: boolean; work?: string; id: string; date: string; kind: string; title: string; org: string; dept: string; amount: number; firm?: string; src: string; link?: string; band?: string; fit?: string; hide?: string; f?: F; state?: { status?: string; memo?: string; result?: string } };
+export type Ev = { otype?: string; one?: boolean; direct?: boolean; work?: string; id: string; date: string; kind: string; title: string; org: string; dept: string; amount: number; firm?: string; src: string; link?: string; band?: string; fit?: string; hide?: string; f?: F; state?: { status?: string; memo?: string; result?: string; person?: string; tel?: string } };
 type Row = Record<string, string | number> & { id: string; link: string };
 const STEPS = ["", "미접촉", "연락함", "제안함", "계약", "보류"];
 const KINDS = ["전체", "공고", "계약", "예정", "지원"];
@@ -43,7 +43,7 @@ function toRow(e: Ev): Row {
   const close = (f.close || e.date || "").slice(0, 16), dd = e.kind === "공고" && close.slice(0, 10) >= today ? Math.round((+new Date(close.slice(0, 10)) - +new Date(today)) / 864e5) : null;
   return { id: e.id, link: e.link ?? "", no: 0, qual: qual(e, base || win || e.amount), org: f.org || e.org || e.dept, scope: scope(e.title), title: e.title, bid: f.no ?? "",
     method: f.method ?? "", kind: [e.kind, f.kind].filter(Boolean).join(" · "), base, rate: f.rate ? +f.rate : "", close: close + (dd !== null ? ` (D-${dd})` : ""), period: period(f.period),
-    winner: f.winner || e.firm || "", win, ratio: base && win ? +(win / base * 100).toFixed(2) : "", person: f.person ?? "", tel: f.tel ?? "", addr: f.addr ?? "", result: e.state?.result ?? "", status: e.state?.status ?? "", memo: e.state?.memo ?? "" };
+    winner: f.winner || e.firm || "", win, ratio: base && win ? +(win / base * 100).toFixed(2) : "", dept: e.dept, person: e.state?.person || f.person || "", tel: e.state?.tel || f.tel || "", csrc: e.state?.tel || e.state?.person ? "직접" : f.tel ? "공고" : "", addr: f.addr ?? "", result: e.state?.result ?? "", status: e.state?.status ?? "", memo: e.state?.memo ?? "" };
 }
 
 export function BidTable() {
@@ -53,7 +53,7 @@ export function BidTable() {
   // 기본은 이번 달 건만, 검색어를 넣으면 기간과 상관없이 전체에서 찾음
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const sc = useContext(SalesScope);
-  const inScope = (e: Ev) => !sc || ((sc.otype === "전체" || e.otype === sc.otype)
+  const inScope = (e: Ev) => !sc || (sc.firm ? (e.f?.winner || e.firm) === sc.firm : (sc.otype === "전체" || e.otype === sc.otype)
     && (sc.work === "전체" || (sc.work === "1인 수주 가능" ? e.one : sc.work === "직접 제안(1인 견적)" ? e.direct : e.work === sc.work))
     && (!sc.q || `${e.title} ${e.dept} ${e.org}`.includes(sc.q.trim()))
     && (!!q || !!sc.q || (e.date.slice(0, 7) >= sc.from && e.date.slice(0, 7) <= sc.to)));
@@ -75,20 +75,26 @@ export function BidTable() {
   const label = Object.fromEntries(COLS), cols = order.filter((k) => !hidden.includes(k));
   const move = (k: string, d: number) => { const o = [...order], i = o.indexOf(k), j = i + d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; setOrder(o); };
   useEffect(() => { void fetch("/api/sales/board").then((r) => r.json()).then((d) => setEv(d.events ?? [])); }, []);
-  const put = (id: string, patch: { status?: string; memo?: string; result?: string }) => {
+  const put = (id: string, patch: { status?: string; memo?: string; result?: string; person?: string; tel?: string }) => {
     setEv((x) => x.map((e) => (e.id === id ? { ...e, state: { ...e.state, ...patch } } : e)));
     void fetch(`/api/sales/${encodeURIComponent("공고:" + id)}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
     const e = ev.find((x) => x.id === id);  // '계약'으로 바꾸면 대시보드 왼쪽 '수주·할 일'에 카드가 생김
     if (patch.status === "계약" && e) void fetch(`/api/schedule/${encodeURIComponent("win:" + id)}`, { method: "PUT", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title: e.title.replace(/^\[[^\]]+\]\s*/, ""), org: e.f?.org || e.org || e.dept, amount: e.f?.win_amt || e.amount || 0, period: e.f?.period ?? "", lane: "수주", date: e.date, status: "계획" }) });
   };
+  const book = useMemo(() => {
+    const m: Record<string, { person: string; tel: string; csrc: string }> = {};
+    for (const x of ev.map(toRow)) if (x.tel && (!m[`${x.org}|${x.dept}`] || x.csrc === "직접")) m[`${x.org}|${x.dept}`] = { person: String(x.person), tel: String(x.tel), csrc: String(x.csrc) };
+    return m;
+  }, [ev]);
+  const fill = (x: Row): Row => { const b = !x.tel && book[`${x.org}|${x.dept}`]; return b ? { ...x, person: x.person || b.person, tel: b.tel, csrc: b.csrc === "직접" ? "직접" : "같은 부서" } : x; };
   const rows = useMemo(() => {
     const lo = +min * 1e4 || 0, hi = +max * 1e4 || Infinity, [k, dir] = sort;
-    const r = ev.filter((e) => e.kind !== "적기" && (kind === "전체" || e.kind === kind) && (sc ? inScope(e) : !!q || month === "전체" || e.date.startsWith(month))).map(toRow)
+    const r = ev.filter((e) => e.kind !== "적기" && (kind === "전체" || e.kind === kind) && (sc ? inScope(e) : !!q || month === "전체" || e.date.startsWith(month))).map(toRow).map(fill)
       .filter((x) => { const a = +x.base || +x.win; return (!q || Object.values(x).join(" ").includes(q)) && (!a || (a >= lo && a <= hi)) && (!(min || max) || a); })
       .sort((a, b) => (NUM.has(k) ? (+a[k] || 0) - (+b[k] || 0) : String(a[k]).localeCompare(String(b[k]))) * dir);
     return r.map((x, i): Row => ({ ...x, no: i + 1 }));
-  }, [sc, month, ev, q, kind, min, max, sort]);
+  }, [book, sc, month, ev, q, kind, min, max, sort]);
   const csv = () => {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const body = [cols.map((k) => label[k]), ...rows.map((r) => cols.map((k) => r[k]))].map((l) => l.map(esc).join(",")).join("\r\n");
@@ -111,6 +117,13 @@ export function BidTable() {
       return <span>{r.result ? <a href={String(r.result)} target="_blank" rel="noreferrer" style={{ color: "#dc2626", fontWeight: 700 }}>▶ 보기</a> : <a href={q} target="_blank" rel="noreferrer" title="유튜브에서 찾아보기">🔍 찾기</a>}
         <span onClick={edit} title="링크 붙여 넣기" style={{ cursor: "pointer", marginLeft: 6, color: "#94a3b8" }}>✎</span></span>;
     }
+    // 담당자·연락처: 공고(나라장터) → 같은 기관·부서 다른 건 → ✎ 직접 입력, 없으면 🔍 검색
+    if (k === "person" || k === "tel") {
+      const editC = () => { const v = prompt(`${r.org} ${r.dept}\n담당자 / 연락처 (예: 홍길동 / 051-888-0000)`, `${r.person} / ${r.tel}`); if (v === null) return; const [p, t] = v.split("/").map((s) => s.trim()); put(r.id, { person: p ?? "", tel: t ?? "" }); };
+      const tag = k === "tel" && r.csrc ? <small style={{ color: r.csrc === "직접" ? "#16a34a" : "#94a3b8", marginLeft: 4 }}>{r.csrc}</small> : null;
+      return <span>{r[k] || (k === "tel" ? <a href={"https://search.naver.com/search.naver?query=" + encodeURIComponent(`${String(r.org)} ${r.dept} 전화번호`)} target="_blank" rel="noreferrer">🔍 찾기</a> : "")}{tag}
+        {k === "tel" ? <span onClick={editC} title="담당자·연락처 직접 입력" style={{ cursor: "pointer", marginLeft: 4, color: "#94a3b8" }}>✎</span> : null}</span>;
+    }
     if (k === "memo") return <input defaultValue={String(r.memo)} onBlur={(e) => e.target.value !== r.memo && put(r.id, { memo: e.target.value })} style={{ width: 160 }} />;
     if (k === "qual") return <b style={{ color: QUAL_C[String(r.qual)] }}>{r.qual}</b>;
     return r[k];
@@ -126,7 +139,7 @@ export function BidTable() {
         {KINDS.map((k) => <button key={k} type="button" onClick={() => setKind(k)} style={{ padding: "3px 10px", borderRadius: 6, border: "1px solid #0f172a", background: kind === k ? "#0f172a" : "#fff", color: kind === k ? "#fff" : "#0f172a" }}>{k}</button>)}
         <b>금액</b><input value={min} onChange={(e) => setMin(e.target.value)} placeholder="최소" style={{ width: 60 }} />만원 ~ <input value={max} onChange={(e) => setMax(e.target.value)} placeholder="최대" style={{ width: 60 }} />만원
         <button type="button" onClick={csv}>📥 엑셀(CSV) 받기</button>
-        <span className="muted">{q && month !== "전체" ? "검색은 전체 기간에서 · " : ""}총 {rows.length}건 · 열 제목을 누르면 정렬</span>
+        <span className="muted">{sc?.firm ? <button type="button" onClick={() => sc.setFirm("")} style={{ fontSize: 12, marginRight: 6 }}>🥊 {sc.firm} 계약만 ✕</button> : null}{q && month !== "전체" ? "검색은 전체 기간에서 · " : ""}총 {rows.length}건 · 연락처 {rows.filter((x) => x.tel).length}건 · 열 제목을 누르면 정렬</span>
       </div>
       {hidden.length ? <div style={{ marginBottom: 6 }}>숨긴 열: {hidden.map((k) => <button key={k} type="button" onClick={() => setHidden(hidden.filter((x) => x !== k))} style={{ fontSize: 11, marginRight: 4 }}>{label[k]} 다시 보기</button>)}
         <button type="button" style={{ fontSize: 11 }} onClick={() => { setHidden([]); setOrder(COLS.map(([k]) => k)); }}>열 처음대로</button></div> : null}
@@ -146,6 +159,43 @@ export function BidTable() {
         </table>
       </div>
       <p className="muted" style={{ margin: "6px 0 0" }}>자격: <b style={{ color: QUAL_C.나라장터 }}>나라장터</b> 경쟁입찰 공고 · <b style={{ color: QUAL_C["1인수의"] }}>1인수의</b> 2,200만 이하(지금 바로 1인 견적) · <b style={{ color: QUAL_C.장애인 }}>장애인</b> 2,200만~5,500만(장애인기업 확인서 후 1인 견적) · <b style={{ color: QUAL_C.범위초과 }}>범위초과</b> 5,500만 초과. 결과물: 🔍로 유튜브에서 찾고, 맞는 영상이면 ✎에 링크를 붙여 넣으면 ▶ 보기로 바뀌어요. 열 경계(제목 오른쪽 끝)를 끌면 폭 조절, 두 번 누르면 원래 폭 · 제목을 끌거나 ◂▸로 순서 이동 · ✕로 숨기기 (이 기기에 기억).</p>
+    </div>
+  );
+}
+
+// 🥊 경쟁사 카드: 최근 2년 계약을 낙찰기업별로 모음 (한 달만 보면 너무 적어서 기간 선택과 별개, 기관 분류만 따름)
+// 🔒 같은 부서를 2년 연속 수주 · 신규 = 2년간 1건. 누르면 위 표가 그 업체 계약만 보여 줌
+export function Rivals() {
+  const sc = useContext(SalesScope), [all, setAll] = useState(false);
+  if (!sc) return null;
+  const since = new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
+  const m: Record<string, { n: number; sum: number; scope: Record<string, number>; org: Record<string, number>; yr: Record<string, Set<string>> }> = {};
+  for (const e of sc.events) {
+    const firm = (e.f?.winner || e.firm || "").trim();
+    if (e.kind !== "계약" || !firm || e.date < since || (sc.otype !== "전체" && e.otype !== sc.otype)) continue;
+    const g = (m[firm] ??= { n: 0, sum: 0, scope: {}, org: {}, yr: {} }), org = (e.f?.org || e.org || e.dept).replace(/^부산광역시\s*/, "") || "부산시";
+    g.n += 1; g.sum += e.f?.win_amt || e.amount || 0;
+    g.scope[scope(e.title)] = (g.scope[scope(e.title)] ?? 0) + 1; g.org[org] = (g.org[org] ?? 0) + 1;
+    (g.yr[e.dept] ??= new Set()).add(e.date.slice(0, 4));
+  }
+  const top = (o: Record<string, number>, n: number) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
+  const list = Object.entries(m).sort((a, b) => b[1].sum - a[1].sum);
+  if (!list.length) return <p className="muted">최근 2년 계약이 없어요.</p>;
+  return (
+    <div className="org-cards" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+      {list.slice(0, all ? undefined : 24).map(([firm, g]) => {
+        const lock = Object.values(g.yr).some((s) => [...s].some((y) => s.has(String(+y + 1))));
+        return (
+          <div key={firm} onClick={() => sc.setFirm(sc.firm === firm ? "" : firm)} title="누르면 위 표가 이 업체 계약만 보여요"
+            style={{ width: 170, border: sc.firm === firm ? "2px solid #0f172a" : "1px solid #d1d5db", borderRadius: 6, background: "#fff", padding: "5px 8px", lineHeight: 1.35, cursor: "pointer", fontSize: 12 }}>
+            <div style={{ fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lock ? "🔒 " : ""}{firm.replace(/주식회사|(주)/g, "").trim() || firm}{g.n === 1 ? <small style={{ color: "#16a34a", marginLeft: 4 }}>신규</small> : null}</div>
+            <div><b style={{ fontSize: 14 }}>{won(g.sum)}원</b> <span className="muted">{g.n}건</span></div>
+            <div className="muted" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>평균 {won(g.sum / g.n)} · {top(g.scope, 1)[0]}</div>
+            <div className="muted" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{top(g.org, 2).join(", ")}</div>
+          </div>
+        );
+      })}
+      {list.length > 24 ? <button type="button" onClick={() => setAll(!all)} style={{ width: 170 }}>{all ? "▲ 상위 24곳만" : `▼ 나머지 ${list.length - 24}곳 더 보기`}</button> : null}
     </div>
   );
 }
