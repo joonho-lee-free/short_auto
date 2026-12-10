@@ -195,10 +195,14 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 if gonggo_file.exists() and gonggo_file.stat().st_mtime != g_mtime:  # 새로 모은 공고를 클라우드로
                     m = gonggo_file.stat().st_mtime; call(cfg, "/gonggo", json.loads(gonggo_file.read_text("utf-8"))); g_mtime = m
                 if tick % 4 and not did_cmd: continue
-                content, cards, mk = scan(), ops / "영업" / "부서.json", ops / "영업" / "시장.json"
+                from app.channels import maybe_collect  # 📊 채널 현황 (1시간마다)
+                try: maybe_collect(root)
+                except Exception as e: print("채널 현황 실패:", e)
+                content, cards, mk, chf = scan(), ops / "영업" / "부서.json", ops / "영업" / "시장.json", ops / "채널.json"
                 raw = json.dumps({"content": content, "progress": {v["folder"]: progress(v["folder"]) for v in content.values()},
                                   "cards": json.loads(cards.read_text("utf-8")) if cards.exists() else None,
-                                  "markets": json.loads(mk.read_text("utf-8")) if mk.exists() else None}, ensure_ascii=False, sort_keys=True)
+                                  "markets": json.loads(mk.read_text("utf-8")) if mk.exists() else None,
+                                  "channels": json.loads(chf.read_text("utf-8")) if chf.exists() else None}, ensure_ascii=False, sort_keys=True)
                 if raw != last: call(cfg, "", json.loads(raw)); last = raw
                 for iid, v in content.items():  # 완성 영상 미리보기: 바뀐 것만 클라우드 저장소로 바로 올림
                     if not v.get("video"): continue

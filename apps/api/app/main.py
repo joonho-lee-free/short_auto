@@ -128,6 +128,8 @@ def create_app(
     app.include_router(create_sales_router(root))
     from app.markets import create_markets_router  # 🏪 상인회(부산 전통시장)
     app.include_router(create_markets_router(root))
+    from app.channels import create_channels_router  # 📊 채널 현황
+    app.include_router(create_channels_router(root))
     return app
 
 

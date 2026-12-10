@@ -83,7 +83,7 @@ export function SchedulePage() {
         <button type="button" className="secondary-button" onClick={() => { window.location.hash = "#/"; }}>🎬 쇼츠 프로젝트</button>
         <button type="button" className="secondary-button" onClick={() => { window.location.hash = "#blog"; }}>📝 블로그 자동화</button>
         <DayMemo day={memoDay} items={items} onSaved={load} />
-        <Wins items={items} onSaved={load} />
+        <Channels />
         <p className="muted" style={{ margin: "8px 0 0" }}>갈래 필터</p>
         {Object.entries(LANES).map(([l, c]) => (
           <label key={l} style={{ display: "flex", gap: 6, alignItems: "center", color: c, fontWeight: 700 }}>
@@ -134,6 +134,7 @@ export function SchedulePage() {
           <b style={{ fontSize: 13 }}>✅ 오늘 할 일 · {today.slice(5).replace("-", "/")}</b>
           {todo.length ? todo.map((it) => <button key={"t" + it.id} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{STATUS[it.status]} {it.title}</button>) : <small className="muted">오늘 할 일은 없어요</small>}
           {fixes.length ? <><b style={{ fontSize: 13, color: "#ea580c" }}>⚠ 수정 요청</b>{fixes.map((it) => <button key={"f" + it.id} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{it.title}</button>)}</> : null}
+          <Wins items={items} onSaved={load} />
           {due.length ? <><b style={{ fontSize: 13, color: "#dc2626" }}>⏰ 이번 주 마감</b>{due.map((it) => <button key={"d" + it.id + it.date} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{it.date.slice(5)} {it.title}</button>)}</> : null}
         </aside></div>
         </SalesPanel>
@@ -342,6 +343,28 @@ function Wins({ items, onSaved }: { items: Item[]; onSaved: () => void }) {
           </details>
         );
       })}
+    </div>
+  );
+}
+
+// 📊 채널 현황: 서버 PC가 1시간마다 모은 구독자·조회·영상 수 (어제 대비 증감). 인스타·페북은 메타 토큰 연결 후
+type Ch = { name: string; platform: string; url: string; connected: boolean; subs?: number; views?: number; videos?: number; diff: Record<string, number> };
+function Channels() {
+  const [d, setD] = useState<{ updated: string; channels: Ch[] } | null>(null);
+  useEffect(() => { const f = () => void fetch("/api/channels").then((r) => r.json()).then(setD).catch(() => {}); f(); const t = setInterval(f, 600000); return () => clearInterval(t); }, []);
+  const n = (v?: number, k?: string, c?: Ch) => { const x = k && c ? c.diff[k] : 0; return <>{(v ?? 0).toLocaleString()}{x ? <small style={{ color: x > 0 ? "#16a34a" : "#dc2626", marginLeft: 2 }}>{x > 0 ? "▲" : "▼"}{Math.abs(x).toLocaleString()}</small> : null}</>; };
+  const icon: Record<string, string> = { 유튜브: "▶", 인스타그램: "◎", 페이스북: "f" };
+  return (
+    <div style={{ border: "1px solid #c7d2fe", background: "#eef2ff", borderRadius: 8, padding: 8, display: "grid", gap: 5, fontSize: 12 }}>
+      <b style={{ fontSize: 13 }}>📊 채널 현황 <small className="muted" style={{ fontWeight: 400 }}>{d?.updated ? d.updated.slice(5).replace("T", " ") + " 기준" : ""}</small></b>
+      {(d?.channels ?? []).map((c) => (
+        <a key={c.url} href={c.url} target="_blank" rel="noreferrer" style={{ display: "block", background: "#fff", borderRadius: 6, padding: "4px 6px", color: "#0f172a", textDecoration: "none" }}>
+          <div style={{ fontWeight: 700 }}><span style={{ color: c.platform === "유튜브" ? "#dc2626" : c.platform === "인스타그램" ? "#db2777" : "#2563eb" }}>{icon[c.platform]}</span> {c.name}</div>
+          {c.connected ? <div style={{ display: "flex", justifyContent: "space-between", color: "#475569" }}><span>구독 <b>{n(c.subs, "subs", c)}</b></span><span>조회 {n(c.views, "views", c)}</span><span>영상 {n(c.videos, "videos", c)}</span></div>
+            : <div className="muted">연결 필요 (메타 토큰)</div>}
+        </a>
+      ))}
+      {!d ? <span className="muted">불러오는 중…</span> : null}
     </div>
   );
 }
