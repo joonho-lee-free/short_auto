@@ -99,7 +99,7 @@ export function SchedulePage() {
 
       <section className="content sch">
         {error ? <p className="status-banner status-banner--warning" onClick={() => setError("")}>{error}</p> : null}
-        <SalesPanel key={sales ?? ""} focus={sales || undefined}>
+        <SalesPanel key={sales ?? ""} focus={sales || undefined} ym={`${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`} onYm={(v) => setMonth(new Date(+v.slice(0, 4), +v.slice(5) - 1, 1))}>
         <Fold title="📋 공고·계약 표" sub="열 눌러 정렬 · 검색 · 금액 필터 · 엑셀 받기 · 진행상태·메모"><BidTable /></Fold>
         <div className="sch-row"><div className="sch-main" id="sales">
         <header className="sch-head">
