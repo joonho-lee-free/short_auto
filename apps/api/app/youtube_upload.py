@@ -7,7 +7,7 @@
 import http.server, json, secrets, sys, time, urllib.parse, urllib.request, webbrowser
 from pathlib import Path
 
-SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly"
+SCOPES = "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.force-ssl"
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -52,8 +52,9 @@ def access(root: Path, channel: str) -> str:
     return tok["access_token"]
 
 
-def api(root: Path, channel: str, path: str) -> dict:
-    req = urllib.request.Request("https://www.googleapis.com/youtube/v3/" + path, headers={"Authorization": "Bearer " + access(root, channel)})
+def api(root: Path, channel: str, path: str, body: dict | None = None) -> dict:
+    h = {"Authorization": "Bearer " + access(root, channel), "Content-Type": "application/json; charset=UTF-8"}
+    req = urllib.request.Request("https://www.googleapis.com/youtube/v3/" + path, json.dumps(body).encode() if body else None, h)
     return json.loads(urllib.request.urlopen(req, timeout=30).read())
 
 
@@ -65,6 +66,17 @@ def upload(root: Path, channel: str, video: str, title: str, desc: str = "", tag
     loc = urllib.request.urlopen(init, timeout=60).headers["Location"]
     r = json.loads(urllib.request.urlopen(urllib.request.Request(loc, data, {**h, "Content-Type": "video/mp4"}, method="PUT"), timeout=3600).read())
     return "https://youtu.be/" + r["id"]
+
+
+
+def comment(root: Path, channel: str, video_id: str, text: str) -> str:
+    """영상에 첫 댓글 (commentThreads.insert, 50단위)"""
+    return api(root, channel, "commentThreads?part=snippet", {"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": text}}}})["id"]
+
+
+def reply(root: Path, channel: str, parent_id: str, text: str) -> str:
+    """댓글에 대댓글 (comments.insert, 50단위)"""
+    return api(root, channel, "comments?part=snippet", {"snippet": {"parentId": parent_id, "textOriginal": text}})["id"]
 
 
 if __name__ == "__main__":
