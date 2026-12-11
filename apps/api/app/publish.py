@@ -29,12 +29,20 @@ def post(url: str, data: bytes | None = None, headers: dict | None = None) -> di
         raise RuntimeError(msg[:300]) from None
 
 
-def facebook(p: dict, video: Path, title: str, desc: str, comment: str) -> str:
-    b = uuid.uuid4().hex; parts = b""
-    for k, v in {"title": title, "description": desc or title, "access_token": p["token"]}.items():
-        parts += f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
-    parts += f'--{b}\r\nContent-Disposition: form-data; name="source"; filename="video.mp4"\r\nContent-Type: video/mp4\r\n\r\n'.encode() + video.read_bytes() + f"\r\n--{b}--\r\n".encode()
-    vid = post(f"https://graph-video.facebook.com/v21.0/{p['id']}/videos", parts, {"Content-Type": f"multipart/form-data; boundary={b}"})["id"]
+def facebook(p: dict, video: Path, title: str, desc: str, comment: str, state: str = "PUBLISHED") -> str:
+    """페북 릴스로 올림 (2026-12-11: 일반 동영상(/videos)은 팔로워 피드에만 떠서 재생 1~3회 → 릴스 탭·추천에 뜨는 /video_reels 로 바꿈).
+    state="DRAFT" 면 공개 안 하고 초안으로만 (시험용)."""
+    t = p["token"]; ep = G + f"{p['id']}/video_reels?"
+    vid = post(ep + urllib.parse.urlencode({"upload_phase": "start", "access_token": t}))["video_id"]
+    post(f"https://rupload.facebook.com/video-upload/v21.0/{vid}", video.read_bytes(), {"Authorization": f"OAuth {t}", "offset": "0", "file_size": str(video.stat().st_size)})
+    text = desc if not title or (desc or "").startswith(title) else f"{title}\n\n{desc}".strip()  # 릴스는 제목 칸이 없어 설명 맨 위에
+    post(ep + urllib.parse.urlencode({"upload_phase": "finish", "video_id": vid, "video_state": state, "description": text[:2200], "access_token": t}))
+    for _ in range(60):  # 처리·게시 끝날 때까지 (최대 5분) — 끝나야 첫 댓글이 달림
+        st = graph(vid, t, fields="status").get("status", {})
+        if st.get("video_status") == "error": raise RuntimeError("페북 릴스 처리 실패: " + json.dumps(st, ensure_ascii=False)[:200])
+        if (st.get("publishing_phase") or {}).get("status") == "complete" or (state != "PUBLISHED" and st.get("video_status") == "ready"): break
+        time.sleep(5)
+    if state != "PUBLISHED": return f"https://www.facebook.com/reel/{vid}", "초안(시험)"
     note = ""
     if comment:
         try:
@@ -44,7 +52,7 @@ def facebook(p: dict, video: Path, title: str, desc: str, comment: str) -> str:
             except Exception as e: note += f" · 좋아요 실패({str(e)[:60]})"
         except Exception as e: note = f"첫 댓글 실패({str(e)[:80]})"
         note += " · 📌 고정은 페이스북 앱에서 (API 미지원)"
-    return f"https://www.facebook.com/{p['id']}/videos/{vid}", note
+    return f"https://www.facebook.com/reel/{vid}", note
 
 
 def instagram(p: dict, video: Path, caption: str, comment: str, user_token: str) -> str:
