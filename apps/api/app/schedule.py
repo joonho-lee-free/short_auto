@@ -201,6 +201,11 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
 
     jobs: list = []  # 서버 PC 화면에서 누른 발행 (클라우드 commands와 같은 모양)
 
+    from app.hf_usage import cached as hf_cached
+
+    @r.get("/higgsfield")
+    def higgsfield(): return hf_cached(root) or {}
+
     @r.get("/publish/targets")
     def publish_targets(): return pub_targets()
 
@@ -288,7 +293,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                                   "cards": json.loads(cards.read_text("utf-8")) if cards.exists() else None,
                                   "markets": json.loads(mk.read_text("utf-8")) if mk.exists() else None,
                                   "channels": json.loads(chf.read_text("utf-8")) if chf.exists() else None,
-                                  "targets": pub_targets(),
+                                  "targets": pub_targets(), "higgsfield": hf_cached(root),
                                   "staff": json.loads((ops / "영업" / "직원.json").read_text("utf-8")) if (ops / "영업" / "직원.json").exists() else None}, ensure_ascii=False, sort_keys=True)
                 if raw != last: call(cfg, "", json.loads(raw)); last = raw
                 for iid, v in content.items():  # 완성 영상 미리보기: 바뀐 것만 클라우드 저장소로 바로 올림

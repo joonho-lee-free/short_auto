@@ -84,6 +84,7 @@ export function SchedulePage() {
         <button type="button" className="secondary-button" onClick={() => { window.location.hash = "#blog"; }}>📝 블로그 자동화</button>
         <DayMemo day={memoDay} items={items} onSaved={load} />
         <Channels />
+        <Higgsfield />
         <p className="muted" style={{ margin: "8px 0 0" }}>갈래 필터</p>
         {Object.entries(LANES).map(([l, c]) => (
           <label key={l} style={{ display: "flex", gap: 6, alignItems: "center", color: c, fontWeight: 700 }}>
@@ -402,6 +403,24 @@ function Wins({ items, onSaved }: { items: Item[]; onSaved: () => void }) {
 
 // 📊 채널 현황: 서버 PC가 1시간마다 모은 숫자 (어제 대비 증감). 우리 대표 채널은 펼치고, 관리 중인 다른 페이지는 접어 둠
 type Ch = { key: string; name: string; platform: string; url: string; main: boolean; connected: boolean; stats: Record<string, number>; diff: Record<string, number> };
+// 🎨 힉스필드 크레딧 (서버 PC가 10분마다 CLI로 읽어 올림, 크레딧 안 씀)
+type HF = { plan?: string; left?: number; since?: string; used?: number; by_model?: [string, number][]; projects?: { name: string; count: number; credits: number }[]; checked?: string };
+function Higgsfield() {
+  const [h, setH] = useState<HF>({});
+  useEffect(() => { void api("/higgsfield").then(setH).catch(() => undefined); }, []);
+  if (h.left === undefined) return null;
+  const total = (h.left ?? 0) + (h.used ?? 0), pct = total ? Math.round(((h.used ?? 0) / total) * 100) : 0;
+  return (
+    <div style={{ display: "grid", gap: 3, fontSize: 12, background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: 8, padding: 8 }}>
+      <b>🎨 힉스필드 크레딧 <small className="muted">{h.checked} 기준</small></b>
+      <div>남음 <b>{(h.left ?? 0).toLocaleString()}</b> · 이번 달 사용 <b>{(h.used ?? 0).toLocaleString()}</b> <small className="muted">({h.plan}, {h.since}부터)</small></div>
+      <div style={{ height: 6, background: "#e2e8f0", borderRadius: 3 }}><div style={{ width: `${pct}%`, height: 6, background: pct > 80 ? "#dc2626" : "#7c3aed", borderRadius: 3 }} /></div>
+      {h.by_model?.map(([m, c]) => <small key={m} className="muted">· {m}: {c}</small>)}
+      {h.projects?.length ? <small className="muted">프로젝트: {h.projects.map((p) => `${p.name.replace(/^\d+_\d+_?/, "")} ${p.credits || p.count + "회"}`).join(", ")}</small> : null}
+    </div>
+  );
+}
+
 function Channels() {
   const [d, setD] = useState<{ updated: string; meta_error: string; channels: Ch[] } | null>(null), [more, setMore] = useState(false);
   useEffect(() => { const f = () => void fetch("/api/channels").then((r) => r.json()).then(setD).catch(() => {}); f(); const t = setInterval(f, 600000); return () => clearInterval(t); }, []);
