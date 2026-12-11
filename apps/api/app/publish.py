@@ -16,7 +16,8 @@ def targets(root: Path) -> list:
     for p in pages:
         out.append({"key": f"fb:{p['id']}", "name": f"페이스북 · {p['name']}" + (" (마음서재 테스트)" if p["id"] == "209553109235274" else "")})  # 2026-12-11 대표: 부산웨딩&파티를 마음서재 발행 채널로 2주 시험
         if p.get("ig"): out.append({"key": f"ig:{p['id']}", "name": f"인스타 · {p['ig_name']}"})
-    return out
+    first = ["yt:liveinbusan", "fb:615331588487172", "ig:615331588487172", "yt:bethesuccess", "fb:209553109235274"]  # 대표가 정한 순서, 나머지는 뒤에
+    return sorted(out, key=lambda t: first.index(t["key"]) if t["key"] in first else len(first))
 
 
 def post(url: str, data: bytes | None = None, headers: dict | None = None) -> dict:
