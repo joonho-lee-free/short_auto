@@ -241,6 +241,17 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                                cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=1500)
             if p.returncode: raise RuntimeError((p.stderr or p.stdout).strip()[-300:] or "Claude 실행 실패")
             return p.stdout.strip()[-400:] + " → " + merge(iid)
+        def draft(c: dict) -> str:  # 💬 답글 초안: 서버 PC Claude(구독, 추가 비용 없음)
+            exes = sorted(Path(os.environ.get("APPDATA", "")).glob("Claude/claude-code/*/*/claude.exe"), key=lambda p: p.stat().st_mtime)
+            if not exes: return ""
+            prompt = ("너는 부산 여행·맛집 채널 '부산아입니꺼' 운영자야. 아래 시청자 댓글에 달 답글 한 개만 써.\n"
+                      "- 표준어, 친근하고 짧게 (1~2문장, 이모지 0~1개). 사투리 쓰지 마.\n"
+                      "- 모르는 사실·가격·영업시간은 지어내지 말고, 협업·광고 문의면 프로필 메일로 연락 달라고 안내해.\n"
+                      "- 욕설·광고·스팸이면 답글 대신 정확히 '(답글 안 함)'이라고만 써.\n"
+                      "- 답글 문장만 출력해. 따옴표·설명 붙이지 마.\n\n"
+                      f"[{c.get('platform')}] {c.get('author')}: {c.get('text')}\n게시물: {c.get('post')}")
+            p = subprocess.run([str(exes[-1]), "-p", prompt, "--model", "haiku", "--allowedTools", ""], cwd=root, capture_output=True, text=True, encoding="utf-8", timeout=180)
+            return p.stdout.strip()[:500] if not p.returncode else ""
         link = ""
         while True:
             time.sleep(15); tick += 1
@@ -256,6 +267,9 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                         st = "완료" if not msg.startswith("실패") else "실패"
                     except Exception as e: msg, st = str(e) or e.__class__.__name__, "실패"
                     call(cfg, "/command", {"cid": c["cid"], "status": st, "message": msg, **({"link": link} if c["action"] == "publish" and link else {})}); did_cmd = True; link = ""
+                for c in call(cfg, "/drafts", {}):  # 초안 없는 새 댓글
+                    d = draft(c)
+                    if d: call(cfg, "/draft", {"id": c["id"], "draft": d})
                 if gonggo_file.exists() and gonggo_file.stat().st_mtime != g_mtime:  # 새로 모은 공고를 클라우드로
                     m = gonggo_file.stat().st_mtime; call(cfg, "/gonggo", json.loads(gonggo_file.read_text("utf-8"))); g_mtime = m
                 if tick % 4 and not did_cmd: continue
