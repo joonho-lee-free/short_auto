@@ -62,6 +62,12 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         try: markets(root)
         except Exception as e: print("시장 수집 실패:", e)
 
+    def gg_done() -> str:  # '지금 받기' 결과 한 줄: 건수 + 문제 있는 출처
+        st = (json.loads(gonggo_file.read_text("utf-8")) if gonggo_file.exists() else {}).get("status", {})
+        n = sum(int(m) for k, v in st.items() if k != "숨김" for m in re.findall(r"(\d+)건", str(v))[:1])
+        bad = [k for k, v in st.items() if "정상" not in str(v) and k != "숨김"]
+        return f"{n}건 받았어요" + (f" · 문제: {', '.join(bad)}" if bad else " · 모든 출처 정상")
+
     # 공고 수집은 자동 없이 '공고 지금 받기' 버튼으로만 (2026-12-11 대표 지시). 공공 사이트가 클라우드 접속을 막아서 수집은 서버 PC가 맡음
 
     @r.get("/gonggo")
@@ -260,7 +266,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 cfg, did_cmd = json.loads(cfg_file.read_text("utf-8")), False
                 for c in call(cfg, "/commands", {}):
                     try:
-                        if c["action"] == "collect": refresh(); msg = "공고를 새로 받았어요"
+                        if c["action"] == "collect": refresh(); msg = gg_done()
                         elif c["action"] == "edit": msg = edit(c["item"], c.get("memo", ""))
                         elif c["action"] == "publish": msg, link = publish_item(c["item"], c.get("memo", ""))
                         else: msg = merge(c["item"])
