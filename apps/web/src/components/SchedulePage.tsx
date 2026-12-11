@@ -9,7 +9,7 @@ type Item = {
 };
 export type Sum = { facts: string[][]; tasks: string[]; verdict: { level: string; why: string[]; need?: string[] }; files: { name: string; url: string }[]; past: string[]; link: string; note: string };
 const LEVEL: Record<string, string> = { "지금 가능": "#16a34a", "장애인기업 후": "#2563eb", "견적 경쟁": "#ca8a04", "경쟁입찰": "#dc2626", "막힘": "#dc2626", "참고": "#64748b", "확인": "#64748b" };
-const LANES: Record<string, string> = { "콘텐츠": "#2563eb", "영업·상인회": "#16a34a", "공공·나라장터": "#7c3aed", "하청": "#64748b", "행정": "#ca8a04" };
+const LANES: Record<string, string> = { "콘텐츠": "#2563eb", "영업·상인회": "#16a34a", "공공·나라장터": "#111827", "하청": "#64748b", "행정": "#ca8a04" };
 const STATUS: Record<string, string> = { "계획": "○", "제작 중": "◐", "승인 대기": "⏳", "수정 요청": "⚠", "승인": "✓", "완료": "●" };
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -198,7 +198,9 @@ export function GgSum({ s }: { s: Sum }) {
 
 function chipStyle(it: Item) {
   const c = LANES[it.lane] ?? "#64748b", done = it.status === "완료";
-  return { background: done ? `${c}33` : `${c}1a`, color: c, borderColor: it.status === "수정 요청" ? "#f97316" : `${c}55`, borderWidth: it.status === "수정 요청" ? 2 : 1 };
+  const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const past = it.lane === "공공·나라장터" && it.date < today && (!!it.deadline || it.title.includes("[계약]"));  // 마감 지난 공고·지난 계약은 흐리게 → 살아있는 공고만 눈에 띄게
+  return { opacity: past ? 0.4 : 1, background: done ? `${c}33` : `${c}1a`, color: c, borderColor: it.status === "수정 요청" ? "#f97316" : `${c}55`, borderWidth: it.status === "수정 요청" ? 2 : 1 };
 }
 
 function Detail({ item, day, original, onSave, onClose, onDelete, onOpen }: {
