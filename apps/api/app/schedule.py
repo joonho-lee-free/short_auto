@@ -196,7 +196,8 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         names = {t["key"]: t["name"] for t in pub_targets()}
         ok = [u for u in res.values() if not u.startswith("실패")]
         msg = "\n".join(f"{names.get(k, k)}: {u}" + (f"\n  ↳ {notes[k]}" if notes.get(k) else "") for k, u in res.items())
-        return (msg if ok else "실패 · " + msg), (ok[0] if ok else "")
+        posted = {k.split(":")[0]: u for k, u in res.items() if not u.startswith("실패")}  # 달력 로고용: {"yt": url, "fb": url, "ig": url}
+        return (msg if ok else "실패 · " + msg), (ok[0] if ok else ""), posted
 
     jobs: list = []  # 서버 PC 화면에서 누른 발행 (클라우드 commands와 같은 모양)
 
@@ -212,8 +213,8 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         jobs.insert(0, job)
         def run():
             try:
-                job["message"], link = publish_item(iid, json.dumps(pb, ensure_ascii=False)); job["status"] = "실패" if job["message"].startswith("실패") else "완료"
-                if link: d = load(); d[iid] = {**d.get(iid, {}), "status": "완료", "link": link, "id": iid}; save(d)
+                job["message"], link, posted = publish_item(iid, json.dumps(pb, ensure_ascii=False)); job["status"] = "실패" if job["message"].startswith("실패") else "완료"
+                if link: d = load(); cur = d.get(iid, {}); d[iid] = {**cur, "status": "완료", "link": cur.get("link") or link, "posted": {**cur.get("posted", {}), **posted}, "id": iid}; save(d)
             except Exception as e: job["status"], job["message"] = "실패", str(e)
         threading.Thread(target=run, daemon=True).start()
         return job
@@ -268,11 +269,11 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                     try:
                         if c["action"] == "collect": refresh(); msg = gg_done()
                         elif c["action"] == "edit": msg = edit(c["item"], c.get("memo", ""))
-                        elif c["action"] == "publish": msg, link = publish_item(c["item"], c.get("memo", ""))
+                        elif c["action"] == "publish": msg, link, posted = publish_item(c["item"], c.get("memo", ""))
                         else: msg = merge(c["item"])
                         st = "완료" if not msg.startswith("실패") else "실패"
                     except Exception as e: msg, st = str(e) or e.__class__.__name__, "실패"
-                    call(cfg, "/command", {"cid": c["cid"], "status": st, "message": msg, **({"link": link} if c["action"] == "publish" and link else {})}); did_cmd = True; link = ""
+                    call(cfg, "/command", {"cid": c["cid"], "status": st, "message": msg, **({"link": link, "posted": posted} if c["action"] == "publish" and link else {})}); did_cmd = True; link = ""
                 for c in call(cfg, "/drafts", {}):  # 초안 없는 새 댓글
                     d = draft(c)
                     if d: call(cfg, "/draft", {"id": c["id"], "draft": d})

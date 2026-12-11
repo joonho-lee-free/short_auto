@@ -5,7 +5,7 @@ import { BidTable, Rivals } from "./BidTable";
 
 type Item = {
   id: string; title: string; lane: string; date: string; status: string; memo?: string; folder?: string;
-  link?: string; views?: string; video?: string; deadline?: boolean; repeat?: boolean; done?: string[]; auto?: boolean; src?: string; fit?: string; card?: string;
+  posted?: Record<string, string>; link?: string; views?: string; video?: string; deadline?: boolean; repeat?: boolean; done?: string[]; auto?: boolean; src?: string; fit?: string; card?: string;
 };
 export type Sum = { facts: string[][]; tasks: string[]; verdict: { level: string; why: string[]; need?: string[] }; files: { name: string; url: string }[]; past: string[]; link: string; note: string };
 const LEVEL: Record<string, string> = { "지금 가능": "#16a34a", "장애인기업 후": "#2563eb", "견적 경쟁": "#ca8a04", "경쟁입찰": "#dc2626", "막힘": "#dc2626", "참고": "#64748b", "확인": "#64748b" };
@@ -120,8 +120,8 @@ export function SchedulePage() {
                 onClick={() => setMemoDay(day)} style={day === memoDay ? { outline: "2px solid #0e7490", outlineOffset: -2 } : undefined}>
                 <span className={`sch-num d${d.getDay()}${day === today ? " today" : ""}`}>{d.getDate()}{items.some((x) => x.id === "memo:" + day && x.memo) ? " 📝" : ""}</span>
                 {list.map((it) => (
-                  <button key={it.id} type="button" className="sch-chip" style={chipStyle(it)} title={`${it.lane} · ${it.status}`}
-                    onClick={(e) => { e.stopPropagation(); pick(it, day); }}><ChipText it={it} /></button>
+                  <button key={it.id} type="button" className={`sch-chip${Object.keys(it.posted ?? {}).length ? " posted" : ""}`} style={chipStyle(it)} title={`${it.lane} · ${it.status}`}
+                    onClick={(e) => { e.stopPropagation(); pick(it, day); }}><ChipText it={it} /><PlatLogos it={it} /></button>
                 ))}
               </div>
             );
@@ -321,6 +321,17 @@ function Publish({ id, title }: { id: string; title: string }) {
 const PRIV: Record<string, string> = { public: "공개", unlisted: "일부공개(링크만)", private: "비공개" };
 
 // 칩 글자: 휴대폰에서는 상태 기호·[계약]·"제안 적기 ·" 같은 머리말을 숨기고 제목만 (CSS .sch-ico)
+// 콘텐츠 칩 뒤 유튜브·페북·인스타 로고: 올리기 전 회색 → 그 플랫폼에 올리면 원색 (it.posted = {yt, fb, ig: 링크})
+const PLATS: [string, string, string][] = [["yt", "#ff0000", "M10 15l5.2-3L10 9v6zm11.6-7.8c.3 1 .4 2.4.4 4.8s-.1 3.8-.4 4.8c-.2.8-.9 1.4-1.7 1.6-1.5.4-7.9.4-7.9.4s-6.4 0-7.9-.4c-.8-.2-1.5-.8-1.7-1.6C2.1 15.8 2 14.4 2 12s.1-3.8.4-4.8c.2-.8.9-1.4 1.7-1.6C5.6 5.2 12 5.2 12 5.2s6.4 0 7.9.4c.8.2 1.5.8 1.7 1.6z"],
+  ["fb", "#1877f2", "M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.4v7A10 10 0 0 0 22 12z"],
+  ["ig", "#e1306c", "M12 7.4a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zm0 7.6a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm5.9-7.8a1.1 1.1 0 1 1-2.2 0 1.1 1.1 0 0 1 2.2 0zM21.9 8c-.1-1.6-.4-3-1.6-4.2S17.6 2.2 16 2.1C14.3 2 9.7 2 8 2.1 6.4 2.2 5 2.5 3.8 3.7S2.2 6.4 2.1 8C2 9.7 2 14.3 2.1 16c.1 1.6.4 3 1.6 4.2s2.6 1.5 4.2 1.6c1.7.1 6.3.1 8 0 1.6-.1 3-.4 4.2-1.6s1.5-2.6 1.6-4.2c.1-1.7.1-6.3 0-8zM19.7 18a3 3 0 0 1-1.7 1.7c-1.2.5-4 .4-6 .4s-4.8.1-6-.4A3 3 0 0 1 4.3 18c-.5-1.2-.4-4-.4-6s-.1-4.8.4-6A3 3 0 0 1 6 4.3c1.2-.5 4-.4 6-.4s4.8-.1 6 .4A3 3 0 0 1 19.7 6c.5 1.2.4 4 .4 6s.1 4.8-.4 6z"]];
+function PlatLogos({ it }: { it: Item }) {
+  if (!it.id.startsWith("content:")) return null;
+  return <span style={{ display: "inline-flex", gap: 2, marginLeft: 3, verticalAlign: "middle" }}>
+    {PLATS.map(([k, c, d]) => <svg key={k} viewBox="0 0 24 24" width="11" height="11" fill={it.posted?.[k] ? c : "#cbd5e1"} aria-label={k}><path d={d} /></svg>)}
+  </span>;
+}
+
 function ChipText({ it }: { it: Item }) {
   const pitch = it.title.startsWith("📞 제안 적기 · "), m = it.title.match(/^(\[[^\]]+\]\s*)(.*)$/);
   return <><span className="sch-ico">{STATUS[it.status]} {it.fit === "장애인기업 후 가능" ? "♿ " : ""}</span>
