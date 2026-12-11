@@ -286,8 +286,9 @@ function Progress({ folder }: { folder: string }) {
 type Cmd = { action: string; memo?: string; status: string; message: string; at: string };
 type Target = { key: string; name: string };
 const MAIN = ["yt:liveinbusan", "fb:615331588487172", "ig:615331588487172"];
+const MAUM = ["yt:bethesuccess", "fb:209553109235274"];  // 마음서재 콘텐츠: 유튜브 마음서재 + 페북 부산웨딩&파티(팔로워 3천, 2026-12-11부터 2주 반응 테스트)
 function Publish({ id, title }: { id: string; title: string }) {
-  const [ts, setTs] = useState<Target[]>([]), [to, setTo] = useState<string[]>(MAIN), [t, setT] = useState(title), [desc, setDesc] = useState(""),
+  const [ts, setTs] = useState<Target[]>([]), [to, setTo] = useState<string[]>(() => (/마음서재/.test(id + title) ? MAUM : MAIN)), [t, setT] = useState(title), [desc, setDesc] = useState(""),
     [comment, setComment] = useState(""), [privacy, setPrivacy] = useState("public"), [rows, setRows] = useState<Cmd[]>([]), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const get = () => api(`/commands?id=${encodeURIComponent(id)}`).then((r: Cmd[]) => setRows(r.filter((x) => x.action === "publish"))).catch(() => undefined);
   useEffect(() => { void api("/publish/targets").then(setTs).catch(() => undefined); void get(); const i = setInterval(get, 5000); return () => clearInterval(i); }, [id]);

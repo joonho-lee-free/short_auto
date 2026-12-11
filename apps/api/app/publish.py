@@ -14,7 +14,7 @@ def targets(root: Path) -> list:
     try: pages = meta_pages(root)
     except Exception: pages = []
     for p in pages:
-        out.append({"key": f"fb:{p['id']}", "name": f"페이스북 · {p['name']}"})
+        out.append({"key": f"fb:{p['id']}", "name": f"페이스북 · {p['name']}" + (" (마음서재 테스트)" if p["id"] == "209553109235274" else "")})  # 2026-12-11 대표: 부산웨딩&파티를 마음서재 발행 채널로 2주 시험
         if p.get("ig"): out.append({"key": f"ig:{p['id']}", "name": f"인스타 · {p['ig_name']}"})
     return out
 
@@ -34,8 +34,16 @@ def facebook(p: dict, video: Path, title: str, desc: str, comment: str) -> str:
         parts += f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
     parts += f'--{b}\r\nContent-Disposition: form-data; name="source"; filename="video.mp4"\r\nContent-Type: video/mp4\r\n\r\n'.encode() + video.read_bytes() + f"\r\n--{b}--\r\n".encode()
     vid = post(f"https://graph-video.facebook.com/v21.0/{p['id']}/videos", parts, {"Content-Type": f"multipart/form-data; boundary={b}"})["id"]
-    if comment: post(G + f"{vid}/comments?" + urllib.parse.urlencode({"message": comment, "access_token": p["token"]}))
-    return f"https://www.facebook.com/{p['id']}/videos/{vid}"
+    note = ""
+    if comment:
+        try:
+            cid = post(G + f"{vid}/comments?" + urllib.parse.urlencode({"message": comment, "access_token": p["token"]}))["id"]
+            note = "첫 댓글 ✓"
+            try: post(G + f"{cid}/likes?" + urllib.parse.urlencode({"access_token": p["token"]})); note += " · 좋아요 ✓"
+            except Exception as e: note += f" · 좋아요 실패({str(e)[:60]})"
+        except Exception as e: note = f"첫 댓글 실패({str(e)[:80]})"
+        note += " · 📌 고정은 페이스북 앱에서 (API 미지원)"
+    return f"https://www.facebook.com/{p['id']}/videos/{vid}", note
 
 
 def instagram(p: dict, video: Path, caption: str, comment: str, user_token: str) -> str:
@@ -49,22 +57,33 @@ def instagram(p: dict, video: Path, caption: str, comment: str, user_token: str)
         time.sleep(10)
     else: raise RuntimeError("인스타 영상 처리가 너무 오래 걸려요")
     mid = post(G + f"{p['ig']}/media_publish?" + urllib.parse.urlencode({"creation_id": c["id"], "access_token": t}))["id"]
-    if comment: post(G + f"{mid}/comments?" + urllib.parse.urlencode({"message": comment, "access_token": t}))
-    return graph(mid, t, fields="permalink").get("permalink", "")
+    note = ""
+    if comment:
+        try: post(G + f"{mid}/comments?" + urllib.parse.urlencode({"message": comment, "access_token": t})); note = "첫 댓글 ✓"
+        except Exception as e: note = f"첫 댓글 실패({str(e)[:80]})"
+        note += " · 📌 고정·좋아요는 인스타 앱에서 (API 미지원)"
+    return graph(mid, t, fields="permalink").get("permalink", ""), note
 
 
-def publish(root: Path, video: str, to: list, title: str, desc: str = "", comment: str = "", privacy: str = "public") -> dict:
-    """{대상키: 링크 또는 '실패: 이유'} — 한 곳이 실패해도 나머지는 계속."""
+def publish(root: Path, video: str, to: list, title: str, desc: str = "", comment: str = "", privacy: str = "public",
+            per: dict | None = None, notes: dict | None = None) -> dict:
+    """{대상키: 링크 또는 '실패: 이유'} — 한 곳이 실패해도 나머지는 계속.
+    per = {"yt"|"fb"|"ig": {"title", "desc", "comment"}} 이 있으면 플랫폼마다 따로 씀 (빈 칸은 공통값).
+    notes 를 주면 {대상키: '첫 댓글 ✓ · 좋아요 ✓ …'} 를 채워 줌."""
     f = root / video; pages = {p["id"]: p for p in meta_pages(root)} if any(k[:3] in ("fb:", "ig:") for k in to) else {}
-    out = {}
+    out, notes = {}, notes if notes is not None else {}
     for k in to:
         kind, ref = k.split(":", 1)
+        o = {"title": title, "desc": desc, "comment": comment, **{a: b for a, b in ((per or {}).get(kind) or {}).items() if str(b or "").strip()}}
         try:
             if kind == "yt":
-                url = yt.upload(root, ref, str(f), title, desc, privacy=privacy)
-                if comment: yt.comment(root, ref, url.rsplit("/", 1)[1], comment)
-            elif kind == "fb": url = facebook(pages[ref], f, title, desc, comment)
-            elif kind == "ig": url = instagram(pages[ref], f, "\n\n".join(x for x in (title, desc) if x), comment, (root / "meta_token.txt").read_text("utf-8").strip())
+                url = yt.upload(root, ref, str(f), o["title"], o["desc"], privacy=privacy)
+                if o["comment"]:
+                    vid = url.rsplit("/", 1)[1]
+                    try: cid = yt.comment(root, ref, vid, o["comment"]); notes[k] = f"첫 댓글 ✓ · 📌 고정은 유튜브 앱에서 (API 미지원) https://www.youtube.com/watch?v={vid}&lc={cid}"
+                    except Exception as e: notes[k] = f"첫 댓글 실패({str(e)[:80]})"
+            elif kind == "fb": url, notes[k] = facebook(pages[ref], f, o["title"], o["desc"], o["comment"])
+            elif kind == "ig": url, notes[k] = instagram(pages[ref], f, "\n\n".join(x for x in (o["title"], o["desc"]) if x), o["comment"], (root / "meta_token.txt").read_text("utf-8").strip())
             else: raise RuntimeError("알 수 없는 대상")
             out[k] = url
         except Exception as e: out[k] = f"실패: {e}"
