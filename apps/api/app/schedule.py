@@ -37,6 +37,10 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 out[iid] = {"id": iid, "title": title.strip(), "lane": "콘텐츠", "date": date(year, int(m), int(d)).isoformat(),
                             "status": auto, "memo": kind.strip(), "folder": f.relative_to(root).as_posix(), "auto": True,
                             "video": videos[0].relative_to(root).as_posix() if videos else ""}
+                pub = f / "발행.json"  # 🚀 플랫폼별 제목·설명·첫 댓글 초안 (대시보드 발행 칸에 미리 채움)
+                if pub.is_file():
+                    try: out[iid]["pub"] = json.loads(pub.read_text("utf-8"))
+                    except Exception as e: print("발행.json 읽기 실패:", e)
         return out
 
     gonggo_file = ops / "공공" / "공고.json"
@@ -58,13 +62,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         try: markets(root)
         except Exception as e: print("시장 수집 실패:", e)
 
-    def loop():  # 매일 아침 7시 수집 (켤 때 마지막 수집이 하루 넘었으면 바로 한 번). 공공 사이트가 클라우드 접속을 막아서 수집은 서버 PC가 맡음
-        time.sleep(20)
-        if not gonggo_file.exists() or time.time() - gonggo_file.stat().st_mtime > 86400: refresh()
-        while True:
-            now = time.localtime(); wait = ((7 - now.tm_hour) * 3600 - now.tm_min * 60 - now.tm_sec) % 86400 or 86400
-            time.sleep(wait); refresh()
-    if "PYTEST_CURRENT_TEST" not in os.environ: threading.Thread(target=loop, daemon=True).start()
+    # 공고 수집은 자동 없이 '공고 지금 받기' 버튼으로만 (2026-12-11 대표 지시). 공공 사이트가 클라우드 접속을 막아서 수집은 서버 PC가 맡음
 
     @r.get("/gonggo")
     def gonggo_status():
@@ -140,22 +138,42 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         try: n = len(json.loads((d / "video_scenes.json").read_text("utf-8")))
         except Exception: n = len(list(sc.glob("scene_*_voice.wav")))
         has = lambda i, suf: (sc / f"scene_{i:02d}_{suf}").is_file()
+        # 사진: AI 시작 그림이 없어도 지도 장면처럼 영상에서 뽑은 대표 그림(final.png)이 있으면 완료로 셈
+        pic = lambda i: next((sc / f"scene_{i:02d}_{s}" for s in ("start.png", "final.png") if has(i, s)), None)
         ids = range(1, n + 1)
         merged = sc / "all_scenes_merged.mp4"
         prog = json.loads((sc / "_progress.json").read_text("utf-8")) if (sc / "_progress.json").is_file() else {}
         running = prog.get("pct", 100) < 100 and time.time() - prog.get("at", 0) < 900
         final = [p for p in (root / folder).glob("*.mp4")]
         steps = [["대본", int((d / "final_script.md").is_file()), 1],
-                 ["사진", sum(has(i, "start.png") for i in ids), n],
+                 ["사진", sum(pic(i) is not None for i in ids), n],
                  ["나레이션", sum(has(i, "voice.wav") for i in ids), n],
                  ["움직임", sum(has(i, "video.mp4") for i in ids), n],
                  ["합치기", prog["pct"] if running else 100 * merged.is_file(), 100],
                  ["완성 영상", int(bool(final) and merged.is_file() and max(p.stat().st_mtime for p in final) >= merged.stat().st_mtime), 1]]
         steps = [{"name": a, "done": b, "total": c} for a, b, c in steps]
-        url = lambda i: f"/api/projects/{d.name}/production/scenes/scene_{i:02d}_start.png?t={int((sc / f'scene_{i:02d}_start.png').stat().st_mtime)}"
+        url = lambda i: f"/api/projects/{d.name}/production/scenes/{pic(i).name}?t={int(pic(i).stat().st_mtime)}"
         return {"project": d.name, "steps": steps, "now": prog.get("label") if running else "",
                 "pct": round(sum(s["done"] / max(s["total"], 1) for s in steps) / len(steps) * 100),
-                "scenes": [{"n": i, "img": url(i) if has(i, "start.png") else "", "voice": has(i, "voice.wav"), "video": has(i, "video.mp4")} for i in ids]}
+                "scenes": [{"n": i, "img": url(i) if pic(i) else "", "voice": has(i, "voice.wav"), "video": has(i, "video.mp4")} for i in ids]}
+
+    def add_ending(src: Path, dst: Path):
+        """🎬 완성 영상 = 합친 본편 + 공통 엔딩(assets/ending, 사진 착착 + 구독·좋아요). iPad에서도 재생되게 H.264/yuv420p/AAC로 만듦.
+        엔딩 파일이 없거나 ffmpeg가 실패하면 예전처럼 본편만 복사."""
+        end = root / "assets" / "ending" / "부산아입니꺼_엔딩_사진낙하.mp4"
+        if not end.is_file(): shutil.copy2(src, dst); return
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src)],
+                                   capture_output=True, text=True).stdout.strip() or 0)
+        tmp = dst.with_name("_final_tmp.mp4")
+        fc = (f"[0:v]scale=1080:1920,fps=24,format=yuv420p,setsar=1[a];[1:v]scale=1080:1920,fps=24,format=yuv420p,setsar=1[b];"
+              f"[a][b]xfade=transition=fade:duration=0.25:offset={max(dur - 0.25, 0):.3f}[v];"
+              f"[0:a]aresample=48000[x];[1:a]aresample=48000[y];[x][y]acrossfade=d=0.25[au]")
+        p = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-i", str(end), "-filter_complex", fc,
+                            "-map", "[v]", "-map", "[au]", "-c:v", "libx264", "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p",
+                            "-crf", "24", "-maxrate", "2500k", "-bufsize", "5000k", "-c:a", "aac", "-b:a", "128k",
+                            "-movflags", "+faststart", str(tmp)], capture_output=True, text=True)
+        if p.returncode or not tmp.is_file(): print("엔딩 붙이기 실패, 본편만 복사:", p.stderr[-300:]); shutil.copy2(src, dst); return
+        os.replace(tmp, dst)
 
     def pub_targets() -> list:
         from app.publish import targets
@@ -167,10 +185,11 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         from app.publish import publish
         v, o = scan()[iid], json.loads(memo or "{}")
         if not v.get("video"): raise RuntimeError("완성 영상이 없어요")
-        res = publish(root, v["video"], o.get("to") or [], o.get("title", ""), o.get("desc", ""), o.get("comment", ""), o.get("privacy") or "public")
+        notes: dict = {}
+        res = publish(root, v["video"], o.get("to") or [], o.get("title", ""), o.get("desc", ""), o.get("comment", ""), o.get("privacy") or "public", o.get("per"), notes)
         names = {t["key"]: t["name"] for t in pub_targets()}
         ok = [u for u in res.values() if not u.startswith("실패")]
-        msg = "\n".join(f"{names.get(k, k)}: {u}" for k, u in res.items())
+        msg = "\n".join(f"{names.get(k, k)}: {u}" + (f"\n  ↳ {notes[k]}" if notes.get(k) else "") for k, u in res.items())
         return (msg if ok else "실패 · " + msg), (ok[0] if ok else "")
 
     jobs: list = []  # 서버 PC 화면에서 누른 발행 (클라우드 commands와 같은 모양)
@@ -207,7 +226,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
             folder = scan()[iid]["folder"]; pid = progress(folder)["project"]
             if not pid: raise RuntimeError("이 콘텐츠의 쇼츠오토 프로젝트를 못 찾았어요")
             urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:8010/api/projects/{urllib.parse.quote(pid)}/production/merge-all", b"", method="POST"), timeout=1800).read()
-            shutil.copy2(outputs / pid / "scenes" / "all_scenes_merged.mp4", root / folder / "final.mp4")
+            add_ending(outputs / pid / "scenes" / "all_scenes_merged.mp4", root / folder / "final.mp4")
             return f"완성 영상을 새로 만들었어요 ({pid})"
         def edit(iid: str, memo: str) -> str:  # 수정 요청: 서버 PC의 Claude(명령줄)가 메모대로 고친 뒤 다시 합침
             exes = sorted(Path(os.environ.get("APPDATA", "")).glob("Claude/claude-code/*/*/claude.exe"), key=lambda p: p.stat().st_mtime)
