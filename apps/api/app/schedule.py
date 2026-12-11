@@ -37,6 +37,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 out[iid] = {"id": iid, "title": title.strip(), "lane": "콘텐츠", "date": date(year, int(m), int(d)).isoformat(),
                             "status": auto, "memo": kind.strip(), "folder": f.relative_to(root).as_posix(), "auto": True,
                             "video": videos[0].relative_to(root).as_posix() if videos else ""}
+                out[iid]["credits"] = content_credits(out[iid]["folder"])
                 pub = f / "발행.json"  # 🚀 플랫폼별 제목·설명·첫 댓글 초안 (대시보드 발행 칸에 미리 채움)
                 if pub.is_file():
                     try: out[iid]["pub"] = json.loads(pub.read_text("utf-8"))
@@ -134,6 +135,14 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         return {"ok": True}
 
     @r.get("/progress")
+    def content_credits(folder: str) -> str:  # 달력 제목 앞 빨간 숫자: 이 콘텐츠에 쓴 힉스필드 크레딧 (모르는 생성이 있으면 +?)
+        from app.production.pricing import summarize_usage
+        key = Path(folder).name.split("_", 1)[-1]
+        cands = [d for d in outputs.glob(f"*_{key}") if (d / "project.json").is_file()]
+        if not cands: return "0"
+        s = summarize_usage(max(cands, key=lambda x: x.stat().st_mtime))
+        return f"{s.total_credits:g}" + ("+?" if s.unknown_count else "")
+
     def progress(folder: str):
         """📊 제작 과정: 운영 폴더 이름(1_빛축제3곳 → 빛축제3곳)으로 쇼츠오토 프로젝트를 찾아 단계·씬별 결과를 보여 줌."""
         key = Path(folder).name.split("_", 1)[-1]
