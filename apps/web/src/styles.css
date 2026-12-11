@@ -893,7 +893,7 @@ dd {
 .d0 { color: #dc2626; } .d6 { color: #2563eb; }
 .sch-cell { min-height: 112px; padding: 4px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; cursor: cell; min-width: 0; }
 .sch-cell.out { background: #f8fafc; opacity: .55; }
-.sch-cell.urgent { background: #fee2e2; }
+.sch-cell.urgent { }  /* 마감 임박 칸 분홍 바탕은 뺌 (2026-12-11 대표: 날짜 숫자만 표시) */
 .sch-num { font-weight: 800; font-size: .9rem; }
 .sch-num.today { background: #0f172a; color: #fff; border-radius: 999px; padding: 0 7px; align-self: flex-start; }
 .sch-chip { display: block; width: 100%; text-align: left; border: 1px solid; border-radius: 5px; padding: 2px 6px; font-size: .76rem; font-weight: 700; overflow-wrap: anywhere; }
