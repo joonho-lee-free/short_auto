@@ -110,8 +110,11 @@ def graph_post(path, **q):
 def handle(s, u):
     if (q := u.get("callback_query")):
         if str(q["message"]["chat"]["id"]) != CHAT: return
-        act, k = q["data"].split(":"); tg("answerCallbackQuery", callback_query_id=q["id"])
-        tg("editMessageReplyMarkup", chat_id=CHAT, message_id=q["message"]["message_id"], reply_markup={"inline_keyboard": []})
+        act, k = q["data"].split(":")
+        for m, kw in (("answerCallbackQuery", {"callback_query_id": q["id"]}), ("editMessageReplyMarkup", {"chat_id": CHAT, "message_id": q["message"]["message_id"], "reply_markup": {"inline_keyboard": []}})):
+            try: tg(m, **kw)
+            except Exception: pass  # 버튼을 두 번 누르면 텔레그램이 400(이미 바뀜)을 줌 → 무시
+        if k not in s["pending"]: return  # 이미 처리한 카드
         if act == "ok": msg = post(s, k, s["pending"].get(k, {}).get("draft", ""))
         elif act == "ed": s["editing"] = k; msg = "✏️ 올릴 답글 문장을 이 채팅에 보내 주세요."
         else: s["pending"].pop(k, None); msg = "🙈 무시했어요."
