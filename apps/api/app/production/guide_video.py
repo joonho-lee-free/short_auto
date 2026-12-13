@@ -21,10 +21,7 @@ MAX_BOXES = 4
 DEFAULT_BOX = {"top": [0.05, 0.08, 0.90, 0.16], "middle": [0.05, 0.40, 0.90, 0.16], "bottom": [0.05, 0.70, 0.90, 0.16]}
 
 
-def _scenes_dir(project_dir: Path) -> Path:
-    from app.production.service import SCENES_DIR_NAME
-
-    return project_dir / SCENES_DIR_NAME
+from app.core.paths import scenes_dir as _scenes_dir  # noqa: E402
 
 
 def _probe(path: Path) -> tuple[int, int, float]:

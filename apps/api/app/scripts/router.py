@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.settings import AppSettings
 from app.jobs.service import append_job, update_job_state
+from app.core.paths import existing_project_dir
 from app.projects.service import read_project, save_project
 from app.references.files import REFERENCE_ANALYSIS_FILE, REFERENCE_SCRIPT_FILE
 from app.references.openai_clients import AnalysisClient
@@ -57,9 +58,7 @@ def create_scripts_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/projects/{project_id}/scripts", tags=["scripts"])
 
-    def project_dir(outputs_dir: Path, project_id: str) -> Path:
-        read_project(outputs_dir, project_id)
-        return outputs_dir / project_id
+    project_dir = existing_project_dir
 
     def fail_job(outputs_dir: Path, project_id: str, job_id: str | None, message: str) -> None:
         if job_id is None:

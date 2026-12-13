@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from app.core.settings import AppSettings
 from app.jobs.service import append_job, update_job_state
 from app.projects.models import WORKFLOW_STEPS
+from app.core.paths import existing_project_dir
 from app.projects.service import read_project, save_project
 from app.references.analysis import build_analysis_prompt, write_reference_analysis
 from app.references.audio import (
@@ -63,9 +64,7 @@ def create_references_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/projects/{project_id}/reference", tags=["reference"])
 
-    def project_dir(outputs_dir: Path, project_id: str) -> Path:
-        read_project(outputs_dir, project_id)
-        return outputs_dir / project_id
+    project_dir = existing_project_dir
 
     def fail_job(
         outputs_dir: Path,

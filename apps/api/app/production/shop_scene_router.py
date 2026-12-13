@@ -20,7 +20,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.projects.service import read_project
+from app.core.paths import project_dir_or_404
 from app.production.text_erase import erase_text_image
 
 
@@ -130,12 +130,7 @@ def create_shop_scene_router(outputs_dir_provider: Callable[[], Path], settings_
     router = APIRouter(tags=["shop-scene"])
     base = "/api/projects/{project_id}/production"
 
-    def pdir(outputs: Path, project_id: str) -> Path:
-        try:
-            read_project(outputs, project_id)
-        except Exception as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        return outputs / project_id
+    pdir = project_dir_or_404
 
     def scenes_dir(path: Path) -> Path:
         from app.production.service import SCENES_DIR_NAME

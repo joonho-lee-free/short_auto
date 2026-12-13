@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 
-from app.projects.service import read_project
+from app.core.paths import project_dir_or_404
 
 
 class SceneSfxRequest(BaseModel):
@@ -52,12 +52,7 @@ def create_sfx_router(outputs_dir_provider: Callable[[], Path], settings_provide
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return {"name": name, "items": list_library(outputs)}
 
-    def pdir(outputs: Path, project_id: str) -> Path:
-        try:
-            read_project(outputs, project_id)
-        except Exception as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        return outputs / project_id
+    pdir = project_dir_or_404
 
     def scene_edit(path: Path, scene_id: int, fn) -> None:
         from app.production.service import VIDEO_SCENES_FILENAME

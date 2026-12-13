@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 
 from app.production.subtitle_export import EXPORT_FILENAMES, export_subtitles
-from app.projects.service import read_project
+from app.core.paths import project_dir_or_404
 
 
 class SubtitleExportRequest(BaseModel):
@@ -24,12 +24,7 @@ class SubtitleExportRequest(BaseModel):
 def create_subtitle_export_router(outputs_dir_provider: Callable[[], Path]) -> APIRouter:
     router = APIRouter(prefix="/api/projects/{project_id}/production/subtitles", tags=["subtitles"])
 
-    def project_dir(outputs_dir: Path, project_id: str) -> Path:
-        try:
-            read_project(outputs_dir, project_id)
-        except Exception as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        return outputs_dir / project_id
+    project_dir = project_dir_or_404
 
     @router.post("/export")
     def export_endpoint(project_id: str, req: SubtitleExportRequest, outputs: Path = Depends(outputs_dir_provider)):

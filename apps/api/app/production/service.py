@@ -143,20 +143,7 @@ def _change_audio_speed(input_file: Path, output_file: Path, rate: float = SPEED
         raise RuntimeError(f"ffmpeg 배속 변환 실패: {res.stderr}")
 
 
-def _get_audio_duration(file_path: Path) -> float:
-    cmd = [
-        "ffprobe", "-v", "error",
-        "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1",
-        str(file_path),
-    ]
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if res.returncode == 0:
-        try:
-            return float(res.stdout.strip())
-        except ValueError:
-            return 0.0
-    return 0.0
+from app.core.media import probe_duration as _get_audio_duration  # noqa: E402
 
 
 def _subtitle_style_for_state(style: dict) -> dict:

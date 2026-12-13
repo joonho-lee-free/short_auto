@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 
 from app.production.scene_clips import VARIANTS, build_scene_clip, clip_path, clips_status, normalize_variant
-from app.projects.service import read_project
+from app.core.paths import project_dir_or_404
 
 
 class SceneSubtitlesRequest(BaseModel):
@@ -59,12 +59,7 @@ def create_scene_finish_router(outputs_dir_provider: Callable[[], Path], setting
     router = APIRouter(tags=["scene-finish"])
     scene_base = "/api/projects/{project_id}/production/scenes/{scene_id}"
 
-    def project_dir(outputs_dir: Path, project_id: str) -> Path:
-        try:
-            read_project(outputs_dir, project_id)
-        except Exception as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        return outputs_dir / project_id
+    project_dir = project_dir_or_404
 
     def find_scene(path: Path, scene_id: int) -> dict:
         from app.production.structured_scenes import _read_video_scenes

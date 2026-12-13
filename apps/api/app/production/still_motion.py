@@ -45,8 +45,7 @@ def _svc():
     return service
 
 
-def _scenes_dir(project_dir: Path) -> Path:
-    return project_dir / _svc().SCENES_DIR_NAME
+from app.core.paths import scenes_dir as _scenes_dir  # noqa: E402
 
 
 def _files(project_dir: Path, sid: int) -> dict[str, Path]:

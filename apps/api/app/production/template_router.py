@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 
-from app.projects.service import read_project
+from app.core.paths import project_dir_or_404
 
 
 class TemplateGenerateRequest(BaseModel):
@@ -55,12 +55,7 @@ def create_template_router(outputs_dir_provider: Callable[[], Path], settings_pr
     router = APIRouter(tags=["template"])
     base = "/api/projects/{project_id}/template"
 
-    def pdir(outputs: Path, project_id: str) -> Path:
-        try:
-            read_project(outputs, project_id)
-        except Exception as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from exc
-        return outputs / project_id
+    pdir = project_dir_or_404
 
     def ui(path: Path, project_id: str) -> dict:
         from app.production.template_video import state_for_ui

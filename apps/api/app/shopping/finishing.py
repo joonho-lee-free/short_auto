@@ -283,9 +283,7 @@ def check_all(path: Path, settings, transcription_client_factory=None, indexes: 
 # 마감
 # ---------------------------------------------------------------------------
 
-def _ass_time(t: float) -> str:
-    t = max(0.0, t)
-    return f"{int(t // 3600)}:{int((t % 3600) // 60):02d}:{t % 60:05.2f}"
+from app.core.media import ass_time as _ass_time  # noqa: E402
 
 
 def _title_lines(text: str) -> list[str]:

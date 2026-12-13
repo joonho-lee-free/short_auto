@@ -34,13 +34,7 @@ def library_dir(outputs: Path) -> Path:
     return d
 
 
-def _duration(path: Path) -> float:
-    res = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-                         capture_output=True, text=True)
-    try:
-        return float(res.stdout.strip())
-    except ValueError:
-        return 0.0
+from app.core.media import probe_duration as _duration  # noqa: E402
 
 
 def list_library(outputs: Path) -> list[dict]:

@@ -15,7 +15,7 @@ from app.production.pricing import (
     summarize_usage,
     update_pricing,
 )
-from app.projects.service import read_project
+from app.core.paths import existing_project_dir
 
 
 class SceneVideoSettingsRequest(BaseModel):
@@ -37,9 +37,7 @@ def create_pricing_router(
 ) -> APIRouter:
     router = APIRouter(tags=["pricing"])
 
-    def project_dir(outputs_dir: Path, project_id: str) -> Path:
-        read_project(outputs_dir, project_id)
-        return outputs_dir / project_id
+    project_dir = existing_project_dir
 
     @router.get("/api/pricing")
     def get_pricing(root: Path = Depends(repo_root_provider)):

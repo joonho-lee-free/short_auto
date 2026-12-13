@@ -44,13 +44,7 @@ def download_video(work: Path, url: str, binary: str, runner: Runner = default_r
     return files[0]
 
 
-def probe_duration(video: Path) -> float:
-    res = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
-                         capture_output=True, text=True)
-    try:
-        return float(res.stdout.strip())
-    except ValueError:
-        return 0.0
+from app.core.media import probe_duration  # noqa: E402,F401
 
 
 def detect_cut_times(video: Path, threshold: float = SCENE_THRESHOLD) -> list[float]:

@@ -1177,12 +1177,7 @@ def generate_scene_voice(project_dir: Path, scene_id: int, settings: AppSettings
     return vp
 
 
-def _ass_time(t: float) -> str:
-    t = max(0.0, t)
-    h = int(t // 3600)
-    m = int((t % 3600) // 60)
-    s = t % 60
-    return f"{h}:{m:02d}:{s:05.2f}"
+from app.core.media import ass_time as _ass_time  # noqa: E402
 
 
 def band_clip_path(project_dir: Path, scene_id: int) -> Path:

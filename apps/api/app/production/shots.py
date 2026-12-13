@@ -35,8 +35,7 @@ def _svc():
     return svc
 
 
-def _scenes_dir(project_dir: Path) -> Path:
-    return project_dir / _svc().SCENES_DIR_NAME
+from app.core.paths import scenes_dir as _scenes_dir  # noqa: E402
 
 
 def _read(project_dir: Path) -> list[dict]:
@@ -59,13 +58,7 @@ def shot_file(project_dir: Path, scene_id: int, k: int, kind: str) -> Path:
     return _scenes_dir(project_dir) / f"scene_{scene_id:02d}_shot{k}_{kind}"
 
 
-def _duration(path: Path) -> float:
-    res = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-                         capture_output=True, text=True)
-    try:
-        return float(res.stdout.strip())
-    except ValueError:
-        return 0.0
+from app.core.media import probe_duration as _duration  # noqa: E402
 
 
 def clip_seconds(project_dir: Path, scene_id: int) -> float:

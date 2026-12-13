@@ -18,19 +18,10 @@ from pathlib import Path
 SAMPLE_PREFIX = "gs"  # scene_XX_gs_00.jpg …
 
 
-def _scenes_dir(project_dir: Path) -> Path:
-    from app.production.service import SCENES_DIR_NAME
-
-    return project_dir / SCENES_DIR_NAME
+from app.core.paths import scenes_dir as _scenes_dir  # noqa: E402
 
 
-def _duration(path: Path) -> float:
-    res = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
-                         capture_output=True, text=True)
-    try:
-        return float(res.stdout.strip())
-    except ValueError:
-        return 0.0
+from app.core.media import probe_duration as _duration  # noqa: E402
 
 
 def sample_frames(project_dir: Path, scene_id: int) -> list[dict]:

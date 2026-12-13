@@ -86,6 +86,7 @@ from app.production.service import (
     update_scene_prompts_for_project,
 )
 from app.production.renderer import render_final_shorts, render_studio_shorts
+from app.core.paths import existing_project_dir
 from app.projects.service import read_project, save_project
 
 
@@ -128,9 +129,7 @@ def create_production_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/projects/{project_id}/production", tags=["production"])
 
-    def project_dir(outputs_dir: Path, project_id: str) -> Path:
-        read_project(outputs_dir, project_id)
-        return outputs_dir / project_id
+    project_dir = existing_project_dir
 
     def fail_job(outputs_dir: Path, project_id: str, job_id: str | None, message: str) -> None:
         if job_id is None:
