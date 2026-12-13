@@ -166,20 +166,11 @@ def generate_ass_subtitles(project_dir: Path) -> Path:
             blocks = []
 
     # ASS 헤더 및 스타일 정의 (1080x1920 해상도 기준, 쇼츠 최적화)
-    ass_content = [
-        "[Script Info]",
-        "ScriptType: v4.00+",
-        "PlayResX: 1080",
-        "PlayResY: 1920",
-        "ScaledBorderAndShadow: yes",
-        "",
-        "[V4+ Styles]",
-        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+    from app.core.media import ass_head
+
+    ass_content = ass_head(1080, 1920, [
         "Style: ShortsDefault,AppleSDGothicNeo-Bold,56,&H00FFFFFF,&H000000FF,&H00111111,&H80000000,-1,0,0,0,100,100,0,0,1,5,2,2,60,60,260,1",
-        "",
-        "[Events]",
-        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-    ]
+    ], wrap_style=None)
 
     for b in blocks:
         st = _format_ass_time(b["start"])
@@ -289,6 +280,105 @@ def _get_video_duration(video_path: Path) -> float:
         return 6.0
 
 
+def _run(cmd: list[str]) -> None:
+    subprocess.run(cmd, capture_output=True, check=True)
+
+
+def _still_clip(project_dir: Path, image: Path, dur: str, out: Path, width: int, height: int) -> None:
+    """시작 이미지 → dur 초 24fps 정지 영상 (소리 없음)."""
+    _run(["ffmpeg", "-y", "-loop", "1", "-i", str(image), "-vf", fit_filter(project_dir, image, width, height) + ",fps=24",
+          "-t", dur, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", str(out)])
+
+
+def _silence_wav(seconds: float, out: Path) -> None:
+    _run(["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-t", f"{seconds:.3f}",
+          "-acodec", "pcm_s16le", "-ar", "44100", "-ac", "2", str(out)])
+
+
+def _concat_copy(clips: list[Path], list_file: Path, out: Path) -> None:
+    list_file.write_text("\n".join(f"file '{c.resolve()}'" for c in clips), encoding="utf-8")
+    _run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_file), "-c", "copy", str(out)])
+
+
+def _project_title(project_dir: Path, title: str | None) -> str | None:
+    """오프닝 타이틀: 인자 > project.json 의 project_title (untitled 제외)."""
+    if title and title.strip():
+        return title.strip()
+    try:
+        pj_path = project_dir / "project.json"
+        if pj_path.exists():
+            p_title = json.loads(pj_path.read_text(encoding="utf-8")).get("project_title")
+            if p_title and p_title.strip() and p_title.strip() != "untitled":
+                return p_title.strip()
+    except Exception:
+        pass
+    return None
+
+
+def _render_final_video(
+    project_dir: Path, settings: AppSettings, video: Path, audio: Path, subtitles_list: list[dict], sub_style: dict,
+    width: int, height: int, duration_frames: int, title: str | None, tmp_dir: Path, props_name: str,
+) -> Path:
+    """Remotion 으로 final.mp4 (실패하면 FFmpeg + ASS 자막 폴백)."""
+    repo_root = find_repo_root()
+    bgm_path = repo_root / settings.bgm_path
+    final_output_path = project_dir / "final.mp4"
+    has_bgm = bgm_path.exists() and bgm_path.stat().st_size > 1000
+    bgm_volume = float(settings.bgm_volume) if has_bgm else 0.15
+
+    # 프로젝트 루트 기준 상대 경로로 전달 (Remotion staticFile 호환)
+    remotion_props = {
+        "videoSrc": video.resolve().relative_to(repo_root.resolve()).as_posix(),
+        "audioSrc": audio.resolve().relative_to(repo_root.resolve()).as_posix(),
+        "bgmSrc": bgm_path.resolve().relative_to(repo_root.resolve()).as_posix() if has_bgm else None,
+        "bgmVolume": bgm_volume,
+        "subtitles": [{**b, "text": strip_marks(str(b.get("text", "")))} for b in subtitles_list],  # Remotion 은 *강조* 표시 없이
+        "durationInFrames": duration_frames,
+        "width": width,
+        "height": height,
+        "title": _project_title(project_dir, title),
+        "subtitleStyle": remotion_style(sub_style, width, height),
+    }
+    props_file = tmp_dir / props_name
+    props_file.write_text(json.dumps(remotion_props, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    remotion_render_script = repo_root / "apps" / "remotion" / "render.mjs"
+    res = subprocess.run(
+        ["node", str(remotion_render_script.resolve()), f"--props={props_file.resolve()}", f"--output={final_output_path.resolve()}"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(repo_root),
+    )
+    if res.returncode != 0:
+        _render_with_ffmpeg_fallback(
+            video_path=video, audio_path=audio, bgm_path=bgm_path if has_bgm else None, bgm_volume=bgm_volume,
+            subtitles_list=subtitles_list, output_path=final_output_path, tmp_dir=tmp_dir,
+            width=width, height=height, subtitle_style=sub_style,
+        )
+    return final_output_path
+
+
+def _mark_render_succeeded(project_dir: Path, message: str) -> None:
+    """project.json 의 Render 단계·렌더 작업을 성공으로."""
+    project_json_path = project_dir / "project.json"
+    if not project_json_path.exists():
+        return
+    try:
+        p_data = json.loads(project_json_path.read_text(encoding="utf-8"))
+        for step in p_data.get("step_statuses", p_data.get("steps", [])):
+            if step.get("name") == "Render":
+                step["state"] = "succeeded"
+                step["status"] = "succeeded"
+                step["message"] = message
+        for job in p_data.get("jobs", []):
+            if job.get("job_type") == "production_render":
+                job["state"] = "succeeded"
+                job["error_message"] = None
+                job["output_paths"] = ["final.mp4"]
+        p_data.setdefault("generated_files", {})["final_video"] = "final.mp4"
+        project_json_path.write_text(json.dumps(p_data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
 def render_final_shorts(
     project_dir: Path,
     settings: AppSettings,
@@ -381,44 +471,20 @@ def render_final_shorts(
             pts_factor = target_dur / actual_dur
             filter_vf = f"setpts={pts_factor:.6f}*PTS," + fit_filter(project_dir, video_path, width, height) + ",fps=24"
 
-            cmd = [
-                "ffmpeg", "-y", "-i", str(video_path),
-                "-vf", filter_vf,
-                "-t", f"{target_dur:.3f}",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an",
-                str(norm_clip_path)
-            ]
-            subprocess.run(cmd, capture_output=True, check=True)
+            _run(["ffmpeg", "-y", "-i", str(video_path), "-vf", filter_vf, "-t", f"{target_dur:.3f}",
+                  "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", str(norm_clip_path)])
             normalized_clips.append(norm_clip_path)
 
         elif start_img_path.exists():
             # 비디오가 아직 없는 경우 -> 시작 이미지를 target_duration 동안 24 FPS 정지영상 클립으로 생성
-            filter_vf = fit_filter(project_dir, start_img_path, width, height) + ",fps=24"
-            cmd = [
-                "ffmpeg", "-y", "-loop", "1", "-i", str(start_img_path),
-                "-vf", filter_vf,
-                "-t", str(target_dur),
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an",
-                str(norm_clip_path)
-            ]
-            subprocess.run(cmd, capture_output=True, check=True)
+            _still_clip(project_dir, start_img_path, str(target_dur), norm_clip_path, width, height)
             normalized_clips.append(norm_clip_path)
         else:
             raise FileNotFoundError(f"Scene {scene_id}의 비디오 또는 시작 이미지가 없습니다.")
 
     # 2. 정규화된 씬 클립들을 concat
-    concat_list_path = tmp_dir / "concat_list.txt"
-    concat_lines = [f"file '{clip.resolve()}'" for clip in normalized_clips]
-    concat_list_path.write_text("\n".join(concat_lines), encoding="utf-8")
-
     concatenated_video_path = tmp_dir / "concatenated.mp4"
-    concat_cmd = [
-        "ffmpeg", "-y", "-f", "concat", "-safe", "0",
-        "-i", str(concat_list_path),
-        "-c", "copy",
-        str(concatenated_video_path)
-    ]
-    subprocess.run(concat_cmd, capture_output=True, check=True)
+    _concat_copy(normalized_clips, tmp_dir / "concat_list.txt", concatenated_video_path)
 
     # 3. Remotion 렌더링용 자막 데이터 및 쇼츠 1줄 최적화 분할 적용
     raw_subtitles: list[dict] = []
@@ -495,100 +561,13 @@ def render_final_shorts(
     if not tts_audio_path.exists():
         raise FileNotFoundError(f"나레이션 오디오 파일이 없습니다: {tts_audio_path}")
 
-    repo_root = find_repo_root()
-    bgm_path = repo_root / settings.bgm_path
-    final_output_path = project_dir / "final.mp4"
-    has_bgm = bgm_path.exists() and bgm_path.stat().st_size > 1000
-
     # 총 재생 시간 및 프레임 수 (24 FPS)
-    total_audio_dur = _get_video_duration(tts_audio_path)
-    total_frames = int(round(total_audio_dur * 24))
-
-    # 프로젝트 루트 기준 상대 경로로 전달 (Remotion staticFile 호환)
-    rel_video = concatenated_video_path.resolve().relative_to(repo_root.resolve()).as_posix()
-    rel_audio = tts_audio_path.resolve().relative_to(repo_root.resolve()).as_posix()
-    rel_bgm = bgm_path.resolve().relative_to(repo_root.resolve()).as_posix() if has_bgm else None
-
-    # 0~2초 오프닝 타이틀 설정 (인자로 없으면 project.json에서 확인)
-    final_title = title.strip() if title and title.strip() else None
-    if not final_title:
-        try:
-            pj_path = project_dir / "project.json"
-            if pj_path.exists():
-                pj_data = json.loads(pj_path.read_text(encoding="utf-8"))
-                p_title = pj_data.get("project_title")
-                if p_title and p_title.strip() and p_title.strip() != "untitled":
-                    final_title = p_title.strip()
-        except Exception:
-            pass
-
-    remotion_props = {
-        "videoSrc": rel_video,
-        "audioSrc": rel_audio,
-        "bgmSrc": rel_bgm,
-        "bgmVolume": float(settings.bgm_volume) if has_bgm else 0.15,
-        "subtitles": [{**b, "text": strip_marks(str(b.get("text", "")))} for b in subtitles_list],  # Remotion 은 *강조* 표시 없이
-        "durationInFrames": max(24, total_frames),
-        "width": width,
-        "height": height,
-        "title": final_title,
-        "subtitleStyle": remotion_style(_sub_style, width, height),
-    }
-
-    props_file = tmp_dir / "remotion_props.json"
-    props_file.write_text(json.dumps(remotion_props, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    # 5. Remotion 공식 Node.js 렌더러 실행
-    remotion_render_script = repo_root / "apps" / "remotion" / "render.mjs"
-    render_cmd = [
-        "node",
-        str(remotion_render_script.resolve()),
-        f"--props={props_file.resolve()}",
-        f"--output={final_output_path.resolve()}",
-    ]
-
-    res = subprocess.run(
-        render_cmd,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        cwd=str(repo_root),
+    total_frames = int(round(_get_video_duration(tts_audio_path) * 24))
+    final_output_path = _render_final_video(
+        project_dir, settings, concatenated_video_path, tts_audio_path, subtitles_list, _sub_style,
+        width, height, max(24, total_frames), title, tmp_dir, "remotion_props.json",
     )
-    if res.returncode != 0:
-        _render_with_ffmpeg_fallback(
-            video_path=concatenated_video_path,
-            audio_path=tts_audio_path,
-            bgm_path=bgm_path if has_bgm else None,
-            bgm_volume=float(settings.bgm_volume) if has_bgm else 0.15,
-            subtitles_list=subtitles_list,
-            output_path=final_output_path,
-            tmp_dir=tmp_dir,
-            width=width,
-            height=height,
-            subtitle_style=_sub_style,
-        )
-
-    # project.json Render 스텝 업데이트
-    project_json_path = project_dir / "project.json"
-    if project_json_path.exists():
-        try:
-            p_data = json.loads(project_json_path.read_text(encoding="utf-8"))
-            for step in p_data.get("step_statuses", p_data.get("steps", [])):
-                if step.get("name") == "Render":
-                    step["state"] = "succeeded"
-                    step["status"] = "succeeded"
-                    step["message"] = "Final 9:16 shorts video rendered with speed sync & subtitles."
-            for job in p_data.get("jobs", []):
-                if job.get("job_type") == "production_render":
-                    job["state"] = "succeeded"
-                    job["error_message"] = None
-                    job["output_paths"] = ["final.mp4"]
-            p_data.setdefault("generated_files", {})["final_video"] = "final.mp4"
-            project_json_path.write_text(json.dumps(p_data, ensure_ascii=False, indent=2), encoding="utf-8")
-        except Exception:
-            pass
-
+    _mark_render_succeeded(project_dir, "Final 9:16 shorts video rendered with speed sync & subtitles.")
     return final_output_path
 
 
@@ -657,56 +636,22 @@ def render_studio_shorts(
             if clip_dur <= 0.1:
                 clip_dur = target_dur
 
-            filter_vf = fit_filter(project_dir, video_path, width, height) + ",fps=24"
-            v_cmd = [
-                "ffmpeg", "-y", "-i", str(video_path),
-                "-vf", filter_vf,
-                "-t", f"{clip_dur:.3f}",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an",
-                str(norm_v_path),
-            ]
-            subprocess.run(v_cmd, capture_output=True, check=True)
+            _run(["ffmpeg", "-y", "-i", str(video_path), "-vf", fit_filter(project_dir, video_path, width, height) + ",fps=24",
+                  "-t", f"{clip_dur:.3f}", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", str(norm_v_path)])
             normalized_v_clips.append(norm_v_path)
 
             if _has_audio_stream(video_path):
-                a_cmd = [
-                    "ffmpeg", "-y", "-i", str(video_path),
-                    "-af", "apad",
-                    "-t", f"{clip_dur:.3f}",
-                    "-vn", "-acodec", "pcm_s16le", "-ar", "44100", "-ac", "2",
-                    str(norm_a_path),
-                ]
-                subprocess.run(a_cmd, capture_output=True, check=True)
+                _run(["ffmpeg", "-y", "-i", str(video_path), "-af", "apad", "-t", f"{clip_dur:.3f}",
+                      "-vn", "-acodec", "pcm_s16le", "-ar", "44100", "-ac", "2", str(norm_a_path)])
             else:
-                a_cmd = [
-                    "ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
-                    "-t", f"{clip_dur:.3f}",
-                    "-acodec", "pcm_s16le", "-ar", "44100", "-ac", "2",
-                    str(norm_a_path),
-                ]
-                subprocess.run(a_cmd, capture_output=True, check=True)
+                _silence_wav(clip_dur, norm_a_path)
             normalized_a_clips.append(norm_a_path)
 
         elif start_img_path.exists():
             clip_dur = target_dur
-            filter_vf = fit_filter(project_dir, start_img_path, width, height) + ",fps=24"
-            v_cmd = [
-                "ffmpeg", "-y", "-loop", "1", "-i", str(start_img_path),
-                "-vf", filter_vf,
-                "-t", f"{clip_dur:.3f}",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an",
-                str(norm_v_path),
-            ]
-            subprocess.run(v_cmd, capture_output=True, check=True)
+            _still_clip(project_dir, start_img_path, f"{clip_dur:.3f}", norm_v_path, width, height)
             normalized_v_clips.append(norm_v_path)
-
-            a_cmd = [
-                "ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
-                "-t", f"{clip_dur:.3f}",
-                "-acodec", "pcm_s16le", "-ar", "44100", "-ac", "2",
-                str(norm_a_path),
-            ]
-            subprocess.run(a_cmd, capture_output=True, check=True)
+            _silence_wav(clip_dur, norm_a_path)
             normalized_a_clips.append(norm_a_path)
         else:
             raise FileNotFoundError(f"Scene {scene_id}의 비디오 또는 시작 이미지가 없습니다. 먼저 생성해주세요.")
@@ -730,116 +675,21 @@ def render_studio_shorts(
     video_scenes_path.write_text(json.dumps(scenes_data, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # 비디오 concat
-    v_concat_txt = tmp_dir / "v_concat.txt"
-    v_concat_txt.write_text("\n".join(f"file '{p.resolve()}'" for p in normalized_v_clips), encoding="utf-8")
     concatenated_video_path = tmp_dir / "concatenated_studio.mp4"
-    subprocess.run(
-        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(v_concat_txt), "-c", "copy", str(concatenated_video_path)],
-        capture_output=True,
-        check=True,
-    )
+    _concat_copy(normalized_v_clips, tmp_dir / "v_concat.txt", concatenated_video_path)
 
     # 오디오(Veo 3.1 성우 더빙 트랙) concat
-    a_concat_txt = tmp_dir / "a_concat.txt"
-    a_concat_txt.write_text("\n".join(f"file '{p.resolve()}'" for p in normalized_a_clips), encoding="utf-8")
     studio_audio_path = tmp_dir / "studio_voice.wav"
-    subprocess.run(
-        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(a_concat_txt), "-c", "copy", str(studio_audio_path)],
-        capture_output=True,
-        check=True,
-    )
+    _concat_copy(normalized_a_clips, tmp_dir / "a_concat.txt", studio_audio_path)
 
     # 쇼츠 1줄 자막 분할
     _sub_style = read_subtitle_style(project_dir)
     subtitles_list = split_for_style(raw_subtitles, _sub_style)
 
-    repo_root = find_repo_root()
-    bgm_path = repo_root / settings.bgm_path
-    final_output_path = project_dir / "final.mp4"
-    has_bgm = bgm_path.exists() and bgm_path.stat().st_size > 1000
-
-    total_frames = max(24, int(round(curr_t * 24)))
-
-    rel_video = concatenated_video_path.resolve().relative_to(repo_root.resolve()).as_posix()
-    rel_audio = studio_audio_path.resolve().relative_to(repo_root.resolve()).as_posix()
-    rel_bgm = bgm_path.resolve().relative_to(repo_root.resolve()).as_posix() if has_bgm else None
-
-    final_title = title.strip() if title and title.strip() else None
-    if not final_title:
-        try:
-            pj_path = project_dir / "project.json"
-            if pj_path.exists():
-                pj_data = json.loads(pj_path.read_text(encoding="utf-8"))
-                p_title = pj_data.get("project_title")
-                if p_title and p_title.strip() and p_title.strip() != "untitled":
-                    final_title = p_title.strip()
-        except Exception:
-            pass
-
-    remotion_props = {
-        "videoSrc": rel_video,
-        "audioSrc": rel_audio,
-        "bgmSrc": rel_bgm,
-        "bgmVolume": float(settings.bgm_volume) if has_bgm else 0.15,
-        "subtitles": [{**b, "text": strip_marks(str(b.get("text", "")))} for b in subtitles_list],  # Remotion 은 *강조* 표시 없이
-        "durationInFrames": total_frames,
-        "width": width,
-        "height": height,
-        "title": final_title,
-        "subtitleStyle": remotion_style(_sub_style, width, height),
-    }
-
-    props_file = tmp_dir / "remotion_studio_props.json"
-    props_file.write_text(json.dumps(remotion_props, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    remotion_render_script = repo_root / "apps" / "remotion" / "render.mjs"
-    render_cmd = [
-        "node",
-        str(remotion_render_script.resolve()),
-        f"--props={props_file.resolve()}",
-        f"--output={final_output_path.resolve()}",
-    ]
-
-    res = subprocess.run(
-        render_cmd,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        cwd=str(repo_root),
+    final_output_path = _render_final_video(
+        project_dir, settings, concatenated_video_path, studio_audio_path, subtitles_list, _sub_style,
+        width, height, max(24, int(round(curr_t * 24))), title, tmp_dir, "remotion_studio_props.json",
     )
-    if res.returncode != 0:
-        _render_with_ffmpeg_fallback(
-            video_path=concatenated_video_path,
-            audio_path=studio_audio_path,
-            bgm_path=bgm_path if has_bgm else None,
-            bgm_volume=float(settings.bgm_volume) if has_bgm else 0.15,
-            subtitles_list=subtitles_list,
-            output_path=final_output_path,
-            tmp_dir=tmp_dir,
-            width=width,
-            height=height,
-            subtitle_style=_sub_style,
-        )
-
-    project_json_path = project_dir / "project.json"
-    if project_json_path.exists():
-        try:
-            p_data = json.loads(project_json_path.read_text(encoding="utf-8"))
-            for step in p_data.get("step_statuses", p_data.get("steps", [])):
-                if step.get("name") == "Render":
-                    step["state"] = "succeeded"
-                    step["status"] = "succeeded"
-                    step["message"] = "Studio 9:16 shorts video rendered with Veo voiceover & subtitles."
-            for job in p_data.get("jobs", []):
-                if job.get("job_type") == "production_render":
-                    job["state"] = "succeeded"
-                    job["error_message"] = None
-                    job["output_paths"] = ["final.mp4"]
-            p_data.setdefault("generated_files", {})["final_video"] = "final.mp4"
-            project_json_path.write_text(json.dumps(p_data, ensure_ascii=False, indent=2), encoding="utf-8")
-        except Exception:
-            pass
-
+    _mark_render_succeeded(project_dir, "Studio 9:16 shorts video rendered with Veo voiceover & subtitles.")
     return final_output_path
 
