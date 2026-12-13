@@ -1,4 +1,4 @@
-"""📊 채널 현황: 우리 채널 숫자를 1시간마다 모아 운영/채널.json 에 저장 (날짜별 마지막 값 → 어제 대비 증감).
+"""📊 채널 현황: 우리 채널 숫자를 10분마다 모아 운영/채널.json 에 저장 (날짜별 마지막 값 → 어제 대비 증감).
 - 유튜브: 채널 정보 페이지에서 바로 읽음(키 필요 없음)
 - 페이스북·인스타: meta_token.txt(사용자 토큰)로 관리 페이지 목록을 받아 페이지별로 팔로워·도달·최근 게시물 반응.
   meta_app_secret.txt 가 있으면 60일 토큰으로 바꾸고 만료 없는 페이지 토큰을 meta_page_tokens.json 에 저장(셋 다 git 제외).
@@ -85,7 +85,7 @@ def collect(root: Path) -> dict:
 
 def maybe_collect(root: Path) -> None:
     f = root / "운영" / "채널.json"
-    if not f.exists() or time.time() - f.stat().st_mtime > 3600: collect(root)
+    if not f.exists() or time.time() - f.stat().st_mtime > 600: collect(root)  # 10분마다 (2026-12-11 대표)
 
 
 def view(d: dict) -> dict:

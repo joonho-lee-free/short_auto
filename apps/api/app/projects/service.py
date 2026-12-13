@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shutil
 import tempfile
 from datetime import datetime
 from pathlib import Path
@@ -128,7 +129,15 @@ def _load_project(path: Path) -> Project:
     return Project.model_validate(data)
 
 
-def create_project(outputs_dir: Path, project_title: str, now: str, kind: str = "auto") -> Project:
+CHANNELS_DIR = Path(__file__).resolve().parents[4] / "assets" / "channels"
+
+
+def list_channel_presets() -> list[str]:
+    """📺 프리셋이 있는 채널 (assets/channels/<채널>/preset 폴더)."""
+    return sorted(p.parent.name for p in CHANNELS_DIR.glob("*/preset") if p.is_dir())
+
+
+def create_project(outputs_dir: Path, project_title: str, now: str, kind: str = "auto", channel: str = "") -> Project:
     ts = _validate_timestamp(now)
     # 같은 분(YYMMDD_HHMM)에 만든 프로젝트가 이미 있으면 다음 분으로 (라우터가 다시 시도)
     if outputs_dir.exists() and any(
@@ -145,8 +154,12 @@ def create_project(outputs_dir: Path, project_title: str, now: str, kind: str = 
         created_at=timestamp,
         updated_at=timestamp,
         step_statuses=default_step_statuses(),
+        channel=channel if channel in list_channel_presets() else None,
     )
     _write_project(outputs_dir, project, create_missing=True)
+    if project.channel:  # 채널 편집 기본틀(제작·합치기 설정, finish.json)을 그대로 복사 → 누가 만들어도 같은 결과
+        for f in (CHANNELS_DIR / project.channel / "preset").iterdir():
+            shutil.copy2(f, _project_path(outputs_dir, project_id) / f.name)
     return project
 
 

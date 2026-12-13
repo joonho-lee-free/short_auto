@@ -11,6 +11,13 @@ export type Sum = { facts: string[][]; tasks: string[]; verdict: { level: string
 const LEVEL: Record<string, string> = { "지금 가능": "#16a34a", "장애인기업 후": "#2563eb", "견적 경쟁": "#ca8a04", "경쟁입찰": "#dc2626", "막힘": "#dc2626", "참고": "#64748b", "확인": "#64748b" };
 const LANES: Record<string, string> = { "콘텐츠": "#2563eb", "영업·상인회": "#16a34a", "공공·나라장터": "#111827", "하청": "#64748b", "행정": "#ca8a04" };
 const STATUS: Record<string, string> = { "계획": "○", "제작 중": "◐", "승인 대기": "⏳", "수정 요청": "⚠", "승인": "✓", "완료": "●" };
+// 🎬 콘텐츠(부산아입니꺼·마음서재 공통) 상태는 4단계로만 보여 줌 (2026-12-11 대표). 저장 값은 그대로(계획·제작 중·승인 대기·완료 등).
+const STAGE: Record<string, string> = { "계획": "📝 제작 전", "제작 중": "🎨 제작 중", "수정 요청": "🎨 제작 중", "승인 대기": "🎬 완성 · 승인 대기", "승인": "⏰ 예약됨", "완료": "✅ 발행됨" };
+const STAGE_SET: [string, string][] = [["계획", "📝 제작 전"], ["제작 중", "🎨 제작 중"], ["승인 대기", "🎬 완성 · 승인 대기"], ["승인", "⏰ 예약됨"], ["완료", "✅ 발행됨"]];
+// 📱 폰 달력: 콘텐츠 상태별 왼쪽 띠 색 (제작 전 회색 · 제작 중 주황 · 승인 대기 빨강 · 예약됨 파랑 · 발행 초록)
+const ST_KEY: Record<string, string> = { "계획": "plan", "제작 중": "make", "수정 요청": "make", "승인 대기": "wait", "승인": "book", "완료": "done" };
+const stKey = (it: Item) => (it.lane === "콘텐츠" ? ST_KEY[it.status] ?? "plan" : undefined);
+const mark = (it: { lane: string; status: string }) => (it.lane === "콘텐츠" ? (STAGE[it.status] ?? "📝 제작 전").split(" ")[0] : STATUS[it.status]);
 const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -51,6 +58,7 @@ export function SchedulePage() {
     return api("").then(setItems).catch((e) => setError(e.message));
   };
   const [memoDay, setMemoDay] = useState(today);
+  const [dayList, setDayList] = useState<string | null>(null);  // 📱 폰: 날짜 누르면 그날 목록
   useEffect(() => { void load(); }, []);
   // 공공 공고 자동 수집 상태 (6시간마다 서버가 수집, 버튼으로 즉시)
   const [gg, setGg] = useState<{ updated?: string; status?: Record<string, string>; busy?: boolean }>({});
@@ -62,10 +70,6 @@ export function SchedulePage() {
     (it.repeat ? days(it.date, day) >= 0 && days(it.date, day) % 7 === 0 : it.date === day))
     .map((it) => (it.repeat ? { ...it, status: it.done?.includes(day) ? "완료" : "계획" } : it));
   const urgent = (it: Item, day: string) => it.deadline && it.status !== "완료" && days(today, day) >= 0 && days(today, day) <= 3;
-  const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - d.getDay() + i); return iso(d); });
-  const todo = on(today).filter((it) => it.status !== "완료");
-  const due = week.flatMap((d) => on(d).filter((it) => it.deadline && it.status !== "완료"));
-  const fixes = items.filter((it) => it.status === "수정 요청");
 
   const start = new Date(month); start.setDate(1 - month.getDay());
   const cells = Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
@@ -90,11 +94,13 @@ export function SchedulePage() {
             <input type="checkbox" checked={lanes.includes(l)} onChange={() => setLanes((v) => (v.includes(l) ? v.filter((x) => x !== l) : [...v, l]))} />{l}
           </label>
         ))}
-        <p className="muted">{Object.entries(STATUS).map(([s, m]) => `${m} ${s}`).join("  ")}</p>
+        <p className="muted">콘텐츠: {STAGE_SET.map(([, m]) => m).join(" → ")}</p>
+        <p className="muted">기타: {Object.entries(STATUS).map(([s, m]) => `${m} ${s}`).join("  ")}</p>
         <p className="muted" style={{ margin: "8px 0 0", color: LANES["공공·나라장터"] }}>🏛 공공 공고 수집 {gg.updated ? `(${gg.updated})` : ""}</p>
         {Object.entries(gg.status ?? {}).map(([k, v]) => <small key={k} className="muted">{k}: {v}</small>)}
         <small className="muted">♿ = 장애인기업 등록 후 1인 견적 가능 (2,200만~5,500만). 5,500만 초과·지역제한은 숨김</small>
         <button type="button" className="secondary-button" disabled={gg.busy} onClick={() => void refreshGg()}>{gg.busy ? "받는 중…" : "공고 지금 받기"}</button>
+        <Wins items={items} onSaved={load} />  {/* 오른쪽 오늘 할 일 칸을 빼고(2026-12-11 대표) 수주·할 일만 왼쪽 메뉴로 */}
       </aside>
 
       <section className="content sch">
@@ -117,26 +123,31 @@ export function SchedulePage() {
             const day = iso(d), list = on(day);
             return (
               <div key={day} onDoubleClick={() => setSel({ item: { id: "", title: "", lane: "영업·상인회", date: day, status: "계획" }, day })} className={`sch-cell${d.getMonth() !== month.getMonth() ? " out" : ""}${list.some((it) => urgent(it, day)) ? " urgent" : ""}`}
-                onClick={() => setMemoDay(day)} style={day === memoDay ? { outline: "2px solid #0e7490", outlineOffset: -2 } : undefined}>
+                onClick={() => { setMemoDay(day); if (matchMedia("(max-width: 760px)").matches) setDayList(day); }} style={day === memoDay ? { outline: "2px solid #0e7490", outlineOffset: -2 } : undefined}>
                 <span className={`sch-num d${d.getDay()}${day === today ? " today" : ""}`}>{d.getDate()}{items.some((x) => x.id === "memo:" + day && x.memo) ? " 📝" : ""}</span>
                 {list.map((it) => (
-                  <button key={it.id} type="button" className={`sch-chip${Object.keys(it.posted ?? {}).length ? " posted" : ""}`} style={chipStyle(it)} title={`${it.lane} · ${it.status}`}
+                  <button key={it.id} type="button" className={`sch-chip${Object.keys(it.posted ?? {}).length ? " posted" : ""}`} style={chipStyle(it)} data-st={stKey(it)} title={`${it.lane} · ${it.status}`}
                     onClick={(e) => { e.stopPropagation(); pick(it, day); }}><ChipText it={it} /><PlatLogos it={it} /></button>
                 ))}
               </div>
             );
           })}
         </div>
+        {dayList ? <div className="sch-sheet-bg" onClick={() => setDayList(null)}>
+          <div className="sch-sheet" onClick={(e) => e.stopPropagation()}>
+            <header><b>{+dayList.slice(5, 7)}월 {+dayList.slice(8)}일</b><button type="button" onClick={() => setDayList(null)}>✕</button></header>
+            {on(dayList).map((it) => (
+              <button key={it.id} type="button" className="sch-chip" style={chipStyle(it)} data-st={stKey(it)} onClick={() => { setDayList(null); pick(it, dayList); }}>
+                {it.lane === "콘텐츠" ? <span className="sch-stage">{STAGE[it.status] ?? "📝 제작 전"}</span> : <small>{it.lane} · {it.status}</small>}
+                <div><ChannelTag it={it} size={11} />{bareTitle(it)}{it.credits !== undefined ? <b style={{ color: "#dc2626", marginLeft: 4 }}>{it.credits}크레딧</b> : null}<PlatLogos it={it} /></div>
+              </button>))}
+            {on(dayList).length ? null : <small className="muted">이날 일정은 없어요</small>}
+            <button type="button" className="primary-button" onClick={() => { setSel({ item: { id: "", title: "", lane: "영업·상인회", date: dayList, status: "계획" }, day: dayList }); setDayList(null); }}>＋ 이날 일정 추가</button>
+          </div>
+        </div> : null}
         {info ? <GgInfo it={items.find((x) => x.id === info.id) ?? info} onEdit={(it) => setSel({ item: it, day: it.date })} onClose={() => setInfo(null)} /> : null}
         </div>
-        <aside className="sch-today">
-          <div className="sch-stats"><div><b>{todo.length}</b>오늘 할 일</div><div><b>{due.length}</b>이번 주 마감</div><div className="warn"><b>{fixes.length}</b>수정 요청</div></div>
-          <b style={{ fontSize: 13 }}>✅ 오늘 할 일 · {today.slice(5).replace("-", "/")}</b>
-          {todo.length ? todo.map((it) => <button key={"t" + it.id} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{STATUS[it.status]} {it.title}</button>) : <small className="muted">오늘 할 일은 없어요</small>}
-          {fixes.length ? <><b style={{ fontSize: 13, color: "#ea580c" }}>⚠ 수정 요청</b>{fixes.map((it) => <button key={"f" + it.id} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{it.title}</button>)}</> : null}
-          <Wins items={items} onSaved={load} />
-          {due.length ? <><b style={{ fontSize: 13, color: "#dc2626" }}>⏰ 이번 주 마감</b>{due.map((it) => <button key={"d" + it.id + it.date} type="button" className="sch-chip" style={chipStyle(it)} onClick={() => pick(it, it.date)}>{it.date.slice(5)} {it.title}</button>)}</> : null}
-        </aside></div>
+        </div>
         </SalesPanel>
       </section>
       {sel ? <Detail key={sel.item.id + sel.day} {...sel} onSave={save} onClose={() => setSel(null)}
@@ -226,7 +237,8 @@ function Detail({ item, day, original, onSave, onClose, onDelete, onOpen }: {
       ) : null}
       {f.auto && f.folder ? <Progress folder={f.folder} /> : null}
       {f.auto && f.video ? <Publish id={f.id} title={f.title} /> : null}
-      <input value={f.title} placeholder="제목" disabled={f.auto} onChange={(e) => set({ title: e.target.value })} />
+      {channelOf(f) ? <div style={{ display: "flex", alignItems: "center", gap: 4 }}><ChannelTag it={f} size={13} /><input style={{ flex: 1 }} value={f.title} placeholder="제목" disabled={f.auto} onChange={(e) => set({ title: e.target.value })} /></div>
+        : <input value={f.title} placeholder="제목" disabled={f.auto} onChange={(e) => set({ title: e.target.value })} />}
       <div style={{ display: "flex", gap: 6 }}>
         <select value={f.lane} disabled={f.auto} onChange={(e) => set({ lane: e.target.value })}>{Object.keys(LANES).map((l) => <option key={l}>{l}</option>)}</select>
         <input type="date" value={f.date} disabled={f.auto} onChange={(e) => set({ date: e.target.value })} />
@@ -239,8 +251,8 @@ function Detail({ item, day, original, onSave, onClose, onDelete, onOpen }: {
         <button type="button" className="secondary-button" onClick={() => set({ done: doneToday ? f.done!.filter((d) => d !== day) : [...(f.done ?? []), day] })}>
           {doneToday ? `● ${day} 완료됨 (취소)` : `○ ${day} 완료로 표시`}</button>
       ) : (
-        <div className="sch-status">{Object.entries(STATUS).map(([s, m]) => (
-          <button key={s} type="button" className={f.status === s ? "on" : ""} onClick={() => set({ status: s })}>{m} {s}</button>))}</div>
+        <div className="sch-status">{(f.lane === "콘텐츠" ? STAGE_SET : Object.entries(STATUS).map(([s, m]) => [s, `${m} ${s}`] as [string, string])).map(([s, label]) => (
+          <button key={s} type="button" className={(f.lane === "콘텐츠" ? STAGE[f.status] === label : f.status === s) ? "on" : ""} onClick={() => set({ status: s })}>{label}</button>))}</div>
       )}
       <textarea rows={5} value={f.memo ?? ""} placeholder="메모 · 수정 사항" onChange={(e) => set({ memo: e.target.value })} />
       <input value={f.folder ?? ""} placeholder="결과물 폴더 (예: 운영\2026-12\1주차)" disabled={f.auto} onChange={(e) => set({ folder: e.target.value })} />
@@ -333,10 +345,16 @@ function PlatLogos({ it }: { it: Item }) {
   </span>;
 }
 
+// 📺 콘텐츠 채널 배지 (제목 앞, 색 바탕): 마음서재 = 보라, 그 밖 = 부산아입니꺼 파랑 (2026-12-11 대표)
+const channelOf = (it: Item) => it.id.startsWith("content:") ? (/마음서재/.test(it.id + it.title + (it.folder || "")) ? "마음서재" : "부산아입니꺼") : "";
+const CH_COLOR: Record<string, string> = { "마음서재": "#7c3aed", "부산아입니꺼": "#0369a1" };
+const ChannelTag = ({ it, size = 10 }: { it: Item; size?: number }) => { const ch = channelOf(it); return ch ? <span className="sch-chtag" style={{ display: "inline-block", background: CH_COLOR[ch], color: "#fff", fontSize: size, fontWeight: 700, lineHeight: 1.45, padding: "0 5px", borderRadius: 4, marginRight: 3, verticalAlign: "middle", whiteSpace: "nowrap" }}>{ch}</span> : null; };
+const bareTitle = (it: Item) => channelOf(it) ? it.title.replace(/^\[(마음서재|부산아입니꺼)\]\s*/, "") : it.title;  // 배지와 겹치는 [채널] 머리말은 뺌
+
 function ChipText({ it }: { it: Item }) {
-  const pitch = it.title.startsWith("📞 제안 적기 · "), m = it.title.match(/^(\[[^\]]+\]\s*)(.*)$/);
-  return <>{it.credits !== undefined ? <b style={{ color: "#dc2626", marginRight: 2 }}>{it.credits}</b> : null}<span className="sch-ico">{STATUS[it.status]} {it.fit === "장애인기업 후 가능" ? "♿ " : ""}</span>
-    {pitch ? <>📞<span className="sch-ico"> 제안 적기 · </span>{it.title.slice("📞 제안 적기 · ".length)}</> : m ? <><span className="sch-ico">{m[1]}</span>{m[2]}</> : it.title}</>;
+  const title = bareTitle(it), pitch = title.startsWith("📞 제안 적기 · "), m = title.match(/^(\[[^\]]+\]\s*)(.*)$/);
+  return <>{it.lane === "콘텐츠" ? <span className="sch-st">{mark(it)}</span> : null}{it.credits !== undefined ? <b className="sch-cr" style={{ color: "#dc2626", marginRight: 2 }}>{it.credits}</b> : null}<span className="sch-ico">{mark(it)} {it.fit === "장애인기업 후 가능" ? "♿ " : ""}</span>
+    <ChannelTag it={it} />{pitch ? <>📞<span className="sch-ico"> 제안 적기 · </span>{title.slice("📞 제안 적기 · ".length)}</> : m ? <><span className="sch-ico">{m[1]}</span>{m[2]}</> : title}</>;
 }
 
 // tkbid '조건·성적'처럼 펼치기/접기 바 (기본은 접힘)

@@ -1174,6 +1174,13 @@ def generate_scene_image_for_project(
                                 start_image_path.write_bytes(r2.content)
                     except Exception as exc:  # noqa: BLE001
                         print(f"[Collage check] 생략: {exc}")
+                try:  # 💳 씬 그림도 크레딧 기록 (Nano Banana Pro 1k = 2, 다른 모델은 금액 모름 → +?)
+                    from app.production.pricing import record_usage_credits
+
+                    record_usage_credits(project_dir, scene_id, model_name or "nano_banana_pro", 0,
+                                         2.0 if (model_name or "nano_banana_pro") == "nano_banana_pro" else None)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[Credit usage] 기록 생략: {exc}")
                 return start_image_path
             raise RuntimeError(f"이미지 다운로드 실패 (HTTP {resp.status_code})")
         except Exception as exc:
@@ -2087,7 +2094,7 @@ def save_studio_scenes_for_project(
         }
         # 씬 구조 항목(제목/영상 길이/행동/카메라/스타일)은 순서가 바뀌어도 보존
         for key in ("title", "video_duration", "character_action", "camera_action", "style_id", "style_hint", "character_ids", "voice_text", "image_model", "image_aspect", "video_model", "use_protagonist", "tts_voice", "voice_role", "voice_speed", "voice_sig", "clip_mode", "clip_name", "merge_voice", "merge_subtitles", "merge_ambient", "ambient_choice",
-                    "background", "guide_text", "skip", "ref_role", "ref_source", "emphasis", "card", "frame_edit", "start_source", "guide_sel", "shots", "motion_ko", "video_prompt_prev", "sfx", "video_source", "text_fix", "guide_video_secs", "voice_from_video", "motion", "video_choice", "subtitle_fx"):
+                    "background", "guide_text", "skip", "ref_role", "ref_source", "emphasis", "card", "frame_edit", "start_source", "guide_sel", "shots", "motion_ko", "video_prompt_prev", "sfx", "video_source", "text_fix", "guide_video_secs", "voice_from_video", "motion", "video_choice", "subtitle_fx", "hold_video", "pause_after"):
             if prev_data.get(key) is not None:
                 scene_dict[key] = prev_data.get(key)
         new_scenes.append(scene_dict)

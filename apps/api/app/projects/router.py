@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.projects.service import (
+    list_channel_presets,
     create_project,
     list_projects,
     read_project,
@@ -25,6 +26,7 @@ MAX_PROJECT_ID_ATTEMPTS = 1440
 class CreateProjectRequest(BaseModel):
     project_title: str = "untitled"
     kind: str = "auto"  # auto | template | shop
+    channel: str = ""  # 📺 채널 프리셋 (예: 부산아입니꺼)
 
 
 class UpdateProjectKindRequest(BaseModel):
@@ -65,13 +67,17 @@ def create_projects_router(outputs_dir_provider: Callable[[], Path]) -> APIRoute
     def post_project(payload: CreateProjectRequest, outputs: Path = Depends(outputs_dir)):
         for offset in range(MAX_PROJECT_ID_ATTEMPTS):
             try:
-                project = create_project(outputs, payload.project_title, timestamp_id(offset), kind=payload.kind)
+                project = create_project(outputs, payload.project_title, timestamp_id(offset), kind=payload.kind, channel=payload.channel)
                 return _project_response(project)
             except FileExistsError:
                 continue
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
         raise HTTPException(status_code=409, detail="Could not allocate a unique project_id")
+
+    @router.get("/channels")
+    def get_channels():
+        return {"channels": list_channel_presets()}
 
     @router.post("/rename-folders")
     def post_rename_all(outputs: Path = Depends(outputs_dir)):

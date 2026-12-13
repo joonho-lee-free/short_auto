@@ -317,7 +317,7 @@ export default function App() {
     goToKind(kindOf(project));
   }
 
-  async function handleCreateProject(kind: ProjectKind, title: string) {
+  async function handleCreateProject(kind: ProjectKind, title: string, channel = "") {
     if (kind === "shop" || kind === "template") {
       // 🛍️ 쇼츠 · 🧩 쇼츠템플릿: 프로젝트 + 같은 이름의 쇼핑 캠페인(① 리서치 ~ ⑤ 기획)을 같이 만들고 프로젝트 화면으로
       const c = await shoppingApi.create(title, true, kind);
@@ -332,7 +332,7 @@ export default function App() {
       setError(null);
       return;
     }
-    const project = await createProject(title, kind);
+    const project = await createProject(title, kind, channel);
     setProjects((current) => [project, ...current]);
     setSelectedProject(project);
     goToKind(kind);

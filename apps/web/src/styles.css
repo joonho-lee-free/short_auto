@@ -966,3 +966,37 @@ th .col-rs:hover { background: #93c5fd; }
 
 @media (max-width: 760px) { .org-cards { gap: 4px !important; } .org-cards > div { width: calc((100% - 8px) / 3) !important; padding: 4px 5px !important; font-size: 11px; overflow: hidden; } .org-cards > div > div:nth-child(2) { font-size: 12px !important; } .org-cards > div > div:nth-child(3) { flex-direction: column; font-size: 10px !important; } .org-cards > div * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 .sch-grid .sch-chip.posted { background: #dcfce7 !important; border-radius: 4px; }  /* 발행한 콘텐츠: 연두 바탕 */
+
+/* 📱 폰 달력 상태 표시 (2026-12-11 대표): 상태 아이콘을 맨 앞에 크게, 상태별 왼쪽 띠, 날짜 누르면 그날 목록 */
+.sch-st { display: none; }
+.sch-chip[data-st="plan"] { --st: #94a3b8; } .sch-chip[data-st="make"] { --st: #f59e0b; }
+.sch-chip[data-st="wait"] { --st: #dc2626; } .sch-chip[data-st="book"] { --st: #2563eb; } .sch-chip[data-st="done"] { --st: #16a34a; }
+.sch-sheet-bg { position: fixed; inset: 0; z-index: 30; background: #0f172a66; display: flex; align-items: flex-end; }
+.sch-sheet { width: 100%; max-height: 75vh; overflow-y: auto; background: #fff; border-radius: 14px 14px 0 0; padding: 12px 12px max(16px, env(safe-area-inset-bottom)); display: grid; gap: 6px; }
+.sch-sheet header { display: flex; justify-content: space-between; align-items: center; font-size: 1.05rem; }
+.sch-sheet header button { border: 0; background: none; font-size: 1.2rem; }
+.sch-sheet .sch-chip { font-size: .9rem; padding: 6px 8px; white-space: normal !important; overflow-wrap: anywhere !important; line-height: 1.4 !important; }
+.sch-sheet .sch-chip[data-st] { border-left: 6px solid var(--st) !important; }
+.sch-stage { display: block; font-size: .8rem; color: var(--st); font-weight: 800; }
+@media (max-width: 760px) {
+  .sch-grid .sch-chip { pointer-events: none; }  /* 칸 어디를 눌러도 그날 목록 */
+  .sch-grid .sch-st { display: inline; font-size: .8rem; margin-right: 1px; }
+  .sch-grid .sch-cr, .sch-grid .sch-chtag { display: none !important; }
+  .sch-grid .sch-chip[data-st] { border-left: 3px solid var(--st) !important; border-radius: 2px; padding-left: 2px; }
+}
+
+/* 📱 폰·아이패드 세로 (2026-12-11 대표): 달력을 맨 위로, 왼쪽 메뉴(메모·채널 현황·댓글)는 아래로 */
+@media (max-width: 860px) {
+  .app-shell > .sidebar { order: 2; }
+  .content.sch .sales-root { display: flex; flex-direction: column; }
+  .content.sch .sch-row { order: -1; margin-top: 0; margin-bottom: 12px; }
+}
+
+/* 오른쪽 오늘 할 일 칸 뺌: 달력을 전체 폭으로 (2026-12-11 대표) */
+.sch-row { grid-template-columns: minmax(0, 1fr); }
+
+/* 아이패드(터치 화면)는 가로로 넓어도 달력을 본문 맨 위로 (2026-12-11 대표) */
+@media (pointer: coarse) {
+  .content.sch .sales-root { display: flex; flex-direction: column; }
+  .content.sch .sch-row { order: -1; margin-top: 0; margin-bottom: 12px; }
+}

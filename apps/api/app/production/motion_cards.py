@@ -11,14 +11,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-CARD_TYPES = ("place", "person", "slogan")
+CARD_TYPES = ("place", "person", "slogan", "quote")  # quote = 📖 책 속 한 문장 + 작은 출처
 _FONTS = [("Pretendard", 700, "Pretendard-Bold.otf"), ("Pretendard", 800, "Pretendard-ExtraBold.otf"), ("Pretendard", 900, "Pretendard-Black.otf")]
 
 
 def normalize_card(raw) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     kind = raw.get("type") if raw.get("type") in CARD_TYPES else "place"
-    title = " ".join(str(raw.get("title") or "").split())[: 14 if kind == "slogan" else 24]
+    title = " ".join(str(raw.get("title") or "").split())[: {"slogan": 14, "quote": 60}.get(kind, 24)]
     return {"type": kind, "title": title, "sub": " ".join(str(raw.get("sub") or "").split())[:40]}
 
 

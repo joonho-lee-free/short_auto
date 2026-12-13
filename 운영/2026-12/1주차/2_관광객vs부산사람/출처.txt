@@ -1,1 +1,8 @@
-사진: 한국관광공사 관광사진갤러리 (촬영 부산관광공사, 이병현, 한국관광공사 김지호) · 공공누리 제1유형
+사진: 한국관광공사 관광사진갤러리 (TourAPI PhotoGalleryService) · 공공누리 제1유형으로 표기 (갤러리 API에 유형 필드 없음, '공모전' 사진은 제외함)
+씬1 해운대해수욕장 항공  galContentId 2570376  촬영 라이브스튜디오 (2018 상반기 기획사진)  https://tong.visitkorea.or.kr/cms2/website/76/2570376.jpg
+씬3 청사포 빨간·하얀 등대 galContentId 3392570  촬영 이병현 (사진기자단 프레임코리아2기)  https://tong.visitkorea.or.kr/cms2/website/70/3392570.jpg
+씬5 다대포 노을          galContentId 3458554  촬영 이병현 (사진기자단 프레임코리아2기)  https://tong.visitkorea.or.kr/cms2/website/54/3458554.jpg
+씬6 해운대 야경          galContentId 2500000  촬영 한국관광공사 김지호  https://tong.visitkorea.or.kr/cms2/website/00/2500000.jpg
+지도(씬2·4): Esri World Imagery (Esri, Maxar, Earthstar Geographics) — 화면 오른쪽 아래 표기
+장소 정보: 한국관광공사 TourAPI KorService2 detailCommon2/detailIntro2 (2026-12-11 조회)
+힉스필드: 사용 안 함 (0 크레딧)

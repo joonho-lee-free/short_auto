@@ -48,3 +48,25 @@ def fit_filter(project_dir: Path, media: Path | None, width: int, height: int) -
     top = square_top(project_dir, width, height) if media and height > width and is_square(media) else None
     y = "(oh-ih)/2" if top is None else top
     return f"scale={width}:{height}:force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:{y}:color=black,setsar=1"
+
+
+def blur_fill_filter(width: int, height: int) -> str:
+    """비율이 다른 영상을 화면에 꽉: 흐린 확대본을 배경에 깔고 원본은 가운데 (가로 화면 + 세로 엔딩 등)."""
+    return (f"split[bg][fg];[bg]scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height},"
+            f"boxblur=30:2,eq=brightness=-0.12[bgb];[fg]scale={width}:{height}:force_original_aspect_ratio=decrease[fgs];"
+            f"[bgb][fgs]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p")
+
+
+def clip_for_frame(clip: Path, width: int, height: int, out: Path) -> Path:
+    """채널 엔딩처럼 화면비가 다른 공통 클립 → 이 화면 크기로 맞춘 사본 (크기가 같으면 원본 그대로)."""
+    import subprocess
+
+    from app.production.guide_video import _probe
+
+    w, h, _ = _probe(clip)
+    if (w, h) == (width, height):
+        return clip
+    if not out.exists() or out.stat().st_mtime < clip.stat().st_mtime:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip), "-vf", blur_fill_filter(width, height),
+                        "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-c:a", "copy", str(out)], check=True)
+    return out

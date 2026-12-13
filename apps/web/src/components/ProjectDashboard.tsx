@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+import { fetchChannelPresets } from "../api";
 
 import type { Project, ProjectKind } from "../types";
 
@@ -31,7 +33,7 @@ export function KindBadge({ kind, small }: { kind: ProjectKind; small?: boolean 
 interface ProjectDashboardProps {
   readonly projects: readonly Project[];
   readonly selectedProjectId: string | null;
-  readonly onCreateProject: (kind: ProjectKind, title: string) => Promise<void>;
+  readonly onCreateProject: (kind: ProjectKind, title: string, channel?: string) => Promise<void>;
   readonly onSelectProject: (project: Project) => void;
   readonly onOpenShopping: () => void;
   readonly isShoppingMode: boolean;
@@ -61,6 +63,9 @@ export function ProjectDashboard({
   // 분류는 직접 골라야 함 (기본값으로 '자동'이 골라져 있어 쇼츠를 만들려다 자동으로 만들어지는 실수 방지)
   const [kind, setKind] = useState<ProjectKind | null>(null);
   const [title, setTitle] = useState("");
+  const [channels, setChannels] = useState<string[]>([]);
+  const [channel, setChannel] = useState("");
+  useEffect(() => { fetchChannelPresets().then(setChannels).catch(() => setChannels([])); }, []);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -75,9 +80,10 @@ export function ProjectDashboard({
     setBusy(true);
     setErr(null);
     try {
-      await onCreateProject(kind, title.trim() || "untitled");
+      await onCreateProject(kind, title.trim() || "untitled", kind === "auto" ? channel : "");
       setCreating(false);
       setTitle("");
+      setChannel("");
       setKind(null);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "만들지 못했어요");
@@ -130,6 +136,21 @@ export function ProjectDashboard({
               placeholder={kind === "shop" ? "상품·캠페인 이름 (예: 휴대용 온수기)" : "프로젝트 이름"}
               style={{ boxSizing: "border-box", width: "100%", padding: "8px 10px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: "0.9rem" }}
             />
+            {kind === "auto" && channels.length > 0 && (
+              <div style={{ display: "grid", gap: 4 }}>
+                <strong style={{ fontSize: "0.8rem" }}>📺 채널 편집 기본틀</strong>
+                <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                  {["", ...channels].map((c) => (
+                    <button key={c || "none"} type="button" onClick={() => setChannel(c)} style={tab(channel === c)}>{c || "없음"}</button>
+                  ))}
+                </div>
+                {channel && (
+                  <div style={{ fontSize: "0.72rem", color: "#0e7490", lineHeight: 1.5 }}>
+                    표준어 1.4배 나레이션 · 자막 스타일 · 자동 전환 + 휙 효과음 · BGM · 왼쪽 위 워터마크 · 맨 끝 채널 엔딩이 자동으로 들어가요. 누가 만들어도 같은 틀이에요.
+                  </div>
+                )}
+              </div>
+            )}
             {kind === "template" && (
               <div style={{ fontSize: "0.72rem", color: "#5b21b6", lineHeight: 1.5 }}>
                 이 이름으로 🧩 쇼츠템플릿 프로젝트가 만들어져요. ① 리서치 ~ ⑤ 기획 → ⑥ 씬 대본 → ⑦ 템플릿 세팅으로 한 편을 바로 만들고, 필요한 편만 아래 씬별 후작업(자막·강조 문구·효과음)으로 다듬어요.
@@ -193,6 +214,7 @@ export function ProjectDashboard({
             >
               <span style={{ display: "flex", alignItems: "center", gap: 6, color: "inherit", fontSize: "inherit", minWidth: 0 }}>
                 <KindBadge kind={kindOf(project)} small />
+                {project.channel && <span style={{ fontSize: "0.68rem", fontWeight: 800, color: "#0369a1", background: "#e0f2fe", borderRadius: 999, padding: "1px 6px", whiteSpace: "nowrap" }}>📺 {project.channel}</span>}
                 <strong title={project.display_name} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{project.project_title || project.display_name}</strong>
               </span>
               <span>{project.project_id.slice(0, 11)} · {project.current_step}</span>

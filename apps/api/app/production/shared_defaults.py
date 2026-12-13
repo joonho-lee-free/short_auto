@@ -86,9 +86,16 @@ def is_project(project_dir: Path) -> bool:
     return (project_dir / "project.json").is_file()
 
 
+def _has_channel(project_dir: Path) -> bool:
+    try:
+        return bool(json.loads((project_dir / "finish.json").read_text(encoding="utf-8")).get("channel"))
+    except Exception:
+        return False
+
+
 def inherited(project_dir: Path, key: str, filename: str, extract: Callable[[dict], object | None]):
     """공유값 → 없으면 최근 프로젝트에서 찾아 공유값으로 저장. (프로젝트 폴더가 아니면 None)"""
-    if not is_project(project_dir):
+    if not is_project(project_dir) or _has_channel(project_dir):  # 📺 채널 프리셋 프로젝트는 남의 설정을 이어받지 않음
         return None
     value = get_shared(project_dir, key)
     if value is not None:

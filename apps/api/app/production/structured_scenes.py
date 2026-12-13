@@ -40,7 +40,13 @@ VOICE_PAD_SECONDS = 0.35  # 나레이션 끝난 뒤 다음 씬까지 숨 고르�
 
 def voice_pad(scene: dict | None) -> float:
     """나레이션 뒤 여백. 🧩 템플릿 영상에서 가져온 목소리(영상 소리를 씬마다 잘라 쓴 것)는 여백 없이 딱 붙여야 말이 안 끊김."""
-    return 0.0 if scene and scene.get("voice_from_video") else VOICE_PAD_SECONDS
+    if scene and scene.get("voice_from_video"):
+        return 0.0
+    try:  # 📖 핵심 문장 뒤 여운 (마음서재: 문장 카드가 뜨는 씬에서 1~2초 쉬기)
+        extra = min(max(float((scene or {}).get("pause_after") or 0), 0.0), 3.0)
+    except (TypeError, ValueError):
+        extra = 0.0
+    return VOICE_PAD_SECONDS + extra
 
 
 def scene_pad(project_dir: Path, scene_id: int) -> float:
@@ -294,7 +300,7 @@ _CARRY_KEYS = ("style_id", "style_hint", "character_ids", "image_model", "image_
                "last_feedback", "last_image_feedback", "last_video_feedback", "tts_voice", "voice_role", "voice_speed", "clip_mode", "clip_name",
                "subtitle_cues", "subtitle_cues_narration", "merge_voice", "merge_subtitles", "merge_ambient", "ambient_choice",
                # 🛍️ 쇼핑 쇼츠에서 넘어온 씬: 배경 · 원본 자막 참고 · 건너뛰기 · 참고 이미지 역할
-               "background", "guide_text", "skip", "ref_role", "ref_source", "emphasis", "card", "frame_edit", "start_source", "guide_sel", "shots", "motion_ko", "video_prompt_prev", "sfx", "video_source", "text_fix", "guide_video_secs", "voice_from_video", "motion", "video_choice", "subtitle_fx")
+               "background", "guide_text", "skip", "ref_role", "ref_source", "emphasis", "card", "frame_edit", "start_source", "guide_sel", "shots", "motion_ko", "video_prompt_prev", "sfx", "video_source", "text_fix", "guide_video_secs", "voice_from_video", "motion", "video_choice", "subtitle_fx", "hold_video", "pause_after")
 
 
 def _visual_key(sc: dict) -> tuple[str, str]:
@@ -1219,6 +1225,8 @@ def build_scene_preview(project_dir: Path, scene_id: int, with_band: bool = Fals
     video_dur = svc._get_audio_duration(video) or 5.0
     # 🎙️ 나레이션이 있으면 씬 길이 = 나레이션 + 여백 (영상이 더 길면 뒤를 자름, 짧으면 천천히 늘림)
     total = voice_dur + voice_pad(target) if voice_dur > 0 else video_dur
+    if target.get("hold_video"):  # 🗺️ 지도·정보 카드처럼 영상 끝까지 보여 줘야 하는 씬 (나레이션이 짧아도 안 자름)
+        total = max(total, video_dur)
     width, height = get_frame_size(project_dir)
     landscape = width > height
 
@@ -1672,6 +1680,24 @@ def merge_all_scenes(project_dir: Path, use_still_for_missing: bool = True) -> d
             + ", ".join(f"Scene {m}" for m in missing)
         )
 
+    root = svc.find_repo_root()
+    try:
+        fin = json.loads((project_dir / "finish.json").read_text(encoding="utf-8"))
+    except Exception:
+        fin = {}
+    # 📺 채널 엔딩(finish.json "ending")을 맨 끝에 자동으로 (엔딩을 이미 씬으로 넣었으면 그대로)
+    ending = root / fin["ending"] if fin.get("ending") else None
+    if ending and ending.exists():
+        last = scenes_dir / f"scene_{int(scenes[-1]['scene_id']):02d}_video.mp4"
+        if not (last.exists() and last.stat().st_size == ending.stat().st_size):
+            # 📐 세로 엔딩을 가로(16:9) 영상에 붙일 땐 흐린 배경 위 가운데로 맞춘 사본
+            from app.production.placement import clip_for_frame
+            from app.production.project_settings import get_frame_size
+
+            fw, fh = get_frame_size(project_dir)
+            clips.append(clip_for_frame(ending, fw, fh, scenes_dir / f"_ending_{fw}x{fh}.mp4"))
+            report.append({"scene_id": 0, "source": "channel_ending"})
+
     out = merged_path(project_dir)
     tmp_out = out.with_name("_merging.mp4")
     merge_settings0 = read_settings(project_dir)
@@ -1697,6 +1723,44 @@ def merge_all_scenes(project_dir: Path, use_still_for_missing: bool = True) -> d
     if apply_cards(project_dir, tmp_out, carded, duration, card_events(scenes, emph_secs)):
         tmp_out.unlink(missing_ok=True)
         tmp_out = carded
+    # 🎵 마무리 (기본 규칙): BGM(나레이션 때 자동으로 줄임) + 채널 마무리(finish.json: 워터마크·전환 효과음) + 아이폰·아이패드 재생 형식
+    # BGM: 프로젝트 bgm.mp3 > 채널 곡(finish.json "bgm") > 기본 곡
+    bgm_paths = [project_dir / "bgm.mp3", root / fin["bgm"] if fin.get("bgm") else None, root / "assets/bgm/channel_bgm.mp3"]
+    bgm = next((p for p in bgm_paths if p and p.exists()), None)
+    wm = root / fin["watermark"] if fin.get("watermark") and (root / fin["watermark"]).exists() else None
+    cuts, t = [], 0.0
+    for c in emph_secs[:-1]:
+        t += c
+        cuts.append(t)
+    _progress(project_dir, "BGM·효과음·워터마크", (len(scenes) + 2.5) / steps)
+    args, fc, mix, n = ["-i", str(tmp_out)], [], ["[v0]"], 1
+    fc.append("[0:a]asplit[v0][sc]")
+    if bgm:
+        args += ["-stream_loop", "-1", "-i", str(bgm)]
+        fc.append(f"[{n}:a]volume=0.22,afade=t=out:st={max(duration - 1.5, 0):.2f}:d=1.5[b];[b][sc]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[bd]")
+        mix.append("[bd]"); n += 1
+    else:
+        fc.append("[sc]anullsink")
+    if fin.get("whoosh") and (root / "assets/sfx/whoosh.wav").exists():
+        for j, c in enumerate(cuts):
+            args += ["-i", str(root / "assets/sfx/whoosh.wav")]
+            fc.append(f"[{n}:a]volume=0.8,adelay={int(max(c - 0.35, 0) * 1000)}:all=1[w{j}]")
+            mix.append(f"[w{j}]"); n += 1
+    fc.append(f"{''.join(mix)}amix=inputs={len(mix)}:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]")
+    if wm:
+        args += ["-i", str(wm)]
+        from app.production.project_settings import get_frame_size
+
+        fw, fh = get_frame_size(project_dir)
+        wm_xy = "40:140" if fh > fw else "W-w-50:40"  # 세로: 왼쪽 위(기존 그대로) · 가로: 방송 로고처럼 오른쪽 위
+        fc.append(f"[0:v][{n}:v]overlay={wm_xy}[wv];[wv]scale=out_range=tv,format=yuv420p[v]")
+    else:
+        fc.append("[0:v]scale=out_range=tv,format=yuv420p[v]")
+    done = tmp_out.with_name("_merging_final.mp4")
+    _ffmpeg([*args, "-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "18", "-preset", "medium",
+             "-color_range", "tv", "-movflags", "+faststart", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", f"{duration:.3f}", str(done)])
+    tmp_out.unlink(missing_ok=True)
+    tmp_out = done
     shutil.move(str(tmp_out), str(out))
     _progress(project_dir, "합치기 완료", 1.0)
     merge_settings = read_settings(project_dir)

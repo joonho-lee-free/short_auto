@@ -130,7 +130,7 @@ def normalize_aspect_ratio(value: str | None) -> str:
 
 
 # 프로젝트마다 따로인 값 (이어받지 않음): 씬에 일괄 적용한 기록 · 이미지 비율(새 프로젝트는 늘 9:16)
-_NOT_SHARED_KEYS = ("applied", "_from", "image_aspect")
+_NOT_SHARED_KEYS = ("applied", "_from", "image_aspect", "portrait_subtitle_offset")
 
 
 def _shareable(settings: dict) -> dict:
@@ -260,6 +260,8 @@ def read_production_settings(project_dir: Path) -> dict:
         "image_model": str(data.get("image_model") or DEFAULT_IMAGE_MODEL),
         "video_model": str(data.get("video_model") or DEFAULT_VIDEO_MODEL),
         "image_aspect": data.get("image_aspect") if data.get("image_aspect") in IMAGE_ASPECTS else "9:16",
+        # 가로(16:9)로 바꿀 때 맡아 둔 세로용 자막 높이 → 세로로 돌아오면 되돌림
+        "portrait_subtitle_offset": data.get("portrait_subtitle_offset") if isinstance(data.get("portrait_subtitle_offset"), (int, float)) else None,
         # 모든 씬 이미지/영상 프롬프트 뒤에 붙는 전체 지시문
         "image_global_prompt": str(data.get("image_global_prompt") or ""),
         "video_global_prompt": str(data.get("video_global_prompt") or ""),
@@ -281,6 +283,18 @@ def read_production_settings(project_dir: Path) -> dict:
         # 마지막으로 [전체 씬 일괄 적용]을 눌렀을 때의 설정 (선택값과 다르면 '미반영')
         "applied": data.get("applied") if isinstance(data.get("applied"), dict) else None,
     }
+
+
+def _swap_subtitle_offset(current: dict, new_aspect: str) -> None:
+    """세로용 자막 높이(예: 아래 40%)는 가로 화면에선 한가운데라: 가로로 바꾸면 자동(아래 6.5%), 세로로 돌아오면 원래 값."""
+    sub = dict(current["subtitle_style"])
+    if new_aspect == "16:9":
+        current["portrait_subtitle_offset"] = sub.get("offset_pct")
+        sub["offset_pct"] = None
+    else:
+        sub["offset_pct"] = current.get("portrait_subtitle_offset")
+        current["portrait_subtitle_offset"] = None
+    current["subtitle_style"] = _subtitle_style(sub)
 
 
 def write_production_settings(
@@ -310,7 +324,10 @@ def write_production_settings(
     if image_aspect in IMAGE_ASPECTS:
         current["image_aspect"] = image_aspect
     if aspect_ratio is not None:
-        current["aspect_ratio"] = normalize_aspect_ratio(aspect_ratio)
+        new_aspect = normalize_aspect_ratio(aspect_ratio)
+        if new_aspect != current["aspect_ratio"]:
+            _swap_subtitle_offset(current, new_aspect)
+        current["aspect_ratio"] = new_aspect
     if default_style_id is not None and default_style_id.strip():
         current["default_style_id"] = default_style_id.strip()
     if default_style_hint is not None and default_style_hint.strip():

@@ -1,16 +1,20 @@
 // 🎯 영업·공공 한 화면 (정산 화면 모양): 기간·일 종류·검색 → 기관 분류 카드 → 부서 목록 | 달력 | 상세
 // 데이터: /api/sales/board (전수조사 계약 + 공고·계약·발주예정·지원사업 + 제안 적기), 저장은 apps/api/app/sales.py
+import { HfLine } from "./HfLine";
 import { useEffect, useMemo, useState } from "react";
+import { MarketsPanel } from "./MarketsPanel";
+import { SalesScope } from "./BidTable";
 import { GgSum, type Sum } from "./SchedulePage";
 
 type Contract = { date: string; name: string; amount: number; firm: string; entry: string };
 type Card = { name: string; rank: number; pitch_months: number[]; firms: [string, number][]; what: string; why: string; when: string; firm_note: string; contracts: Contract[]; status: string; memo: string };
-type Ev = { id: string; date: string; kind: string; title: string; org: string; dept: string; card: string; amount: number; src: string; otype: string; work: string; one: boolean; deadline?: boolean; gg?: boolean; link?: string; memo?: string; firm?: string };
+type Ev = { id: string; date: string; kind: string; title: string; org: string; dept: string; card: string; amount: number; src: string; otype: string; work: string; one: boolean; direct?: boolean; band?: string; deadline?: boolean; gg?: boolean; link?: string; memo?: string; firm?: string };
 type Pick = { t: "dept"; name: string } | { t: "ev"; ev: Ev } | { t: "day"; day: string } | null;
 
-const WORKS = ["전체", "1인 수주 가능", "SNS·쇼츠 운영", "홍보영상 제작", "기타"];
+const WORKS = ["전체", "직접 제안(1인 견적)", "1인 수주 가능", "SNS·쇼츠 운영", "홍보영상 제작", "기타"];
 const OTYPES: [string, string][] = [["부산시 본청", "#2563eb"], ["구·군청", "#0f766e"], ["출연·공공기관", "#7c3aed"], ["교육·국가기관", "#ca8a04"], ["지원사업", "#db2777"]];
 const KIND: Record<string, string> = { "계약": "#2563eb", "공고": "#dc2626", "예정": "#7c3aed", "적기": "#ea580c", "지원": "#db2777" };
+const BAND: Record<string, string> = { "지금 가능": "#16a34a", "장애인기업 후": "#2563eb" };
 const STATUS_C: Record<string, string> = { "미접촉": "#94a3b8", "연락": "#2563eb", "제안": "#ea580c", "계약": "#16a34a", "보류": "#cbd5e1" };
 const short = (d: string) => d.replace(/\s*\(.*/, "").replace(/^(부산광역시|재단법인|\(재\))\s*/, "").replace(/^재단법인/, "") || d;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -20,11 +24,12 @@ const man = (n: number) => (n ? `${Math.round(n / 1e4).toLocaleString()}만` : "
 const box = { border: "1px solid #d1d5db", borderRadius: 6, background: "#fff", padding: "8px 10px" };
 const sel = { border: "2px solid #0f766e", borderRadius: 6, padding: "2px 6px", fontWeight: 600, color: "#0f766e", background: "#fff" };
 
-export function SalesPanel({ focus }: { focus?: string }) {
+// ym·onYm: 아래 큰 달력과 기간을 서로 맞춤 (기간을 바꾸면 달력이, 달력을 넘기면 기간·카드·표가 따라감)
+export function SalesPanel({ focus, children, ym, onYm }: { focus?: string; children?: React.ReactNode; ym?: string; onYm?: (ym: string) => void }) {
   const now = new Date(), today = iso(now), thisYm = today.slice(0, 7);
   const [data, setData] = useState<{ steps: string[]; cards: Card[]; events: Ev[] }>({ steps: [], cards: [], events: [] });
   const [error, setError] = useState("");
-  const [from, setFrom] = useState(thisYm), [to, setTo] = useState(thisYm);
+  const [from, setFrom] = useState(thisYm), [to, setTo] = useState(thisYm), [firm, setFirm] = useState("");
   const [work, setWork] = useState("전체"), [otype, setOtype] = useState("전체"), [q, setQ] = useState("");
   const [cal, setCal] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
   const [pick, setPick] = useState<Pick>(focus ? { t: "dept", name: focus } : null);
@@ -38,7 +43,7 @@ export function SalesPanel({ focus }: { focus?: string }) {
 
   // 필터: 일 종류·검색은 어디서나, 기간은 검색할 때 풀림(기간 밖 기관도 찾게)
   const base = useMemo(() => data.events.filter((e) =>
-    (work === "전체" || e.kind === "적기" || (work === "1인 수주 가능" ? e.one : e.work === work))
+    (work === "전체" || e.kind === "적기" || (work === "1인 수주 가능" ? e.one : work === "직접 제안(1인 견적)" ? e.direct : e.work === work))
     && (!q || `${e.title} ${e.dept} ${e.org}`.includes(q.trim()))), [data.events, work, q]);
   const period = base.filter((e) => q || (e.date.slice(0, 7) >= from && e.date.slice(0, 7) <= to));
   const shown = period.filter((e) => otype === "전체" || e.otype === otype);
@@ -57,7 +62,9 @@ export function SalesPanel({ focus }: { focus?: string }) {
 
   const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1), lastYm = `${prev.getFullYear()}-${pad(prev.getMonth() + 1)}`;
   const quick: [string, string, string][] = [["이번 달", thisYm, thisYm], ["지난 달", lastYm, lastYm], ["올해", `${now.getFullYear()}-01`, `${now.getFullYear()}-12`], ["전체", "2025-01", `${now.getFullYear() + 1}-12`]];
-  const setPeriod = (a: string, b: string) => { setFrom(a); setTo(b); setCal(new Date(+a.slice(0, 4), +a.slice(5) - 1, 1)); };
+  const shift = (ym: string, d: number) => { const x = new Date(+ym.slice(0, 4), +ym.slice(5) - 1 + d, 1); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; };
+  const setPeriod = (a: string, b: string) => { setFrom(a); setTo(b); setCal(new Date(+a.slice(0, 4), +a.slice(5) - 1, 1)); if (a === b) onYm?.(a); };
+  useEffect(() => { if (ym && (ym !== from || from !== to)) { setFrom(ym); setTo(ym); } }, [ym]);  // eslint-disable-line react-hooks/exhaustive-deps
   const Ym = ({ v, set }: { v: string; set: (s: string) => void }) => (
     <><select style={sel} value={v.slice(0, 4)} onChange={(e) => set(`${e.target.value}-${v.slice(5)}`)}>{[2025, 2026, 2027].map((y) => <option key={y} value={y}>{y}년</option>)}</select>
       <select style={sel} value={v.slice(5)} onChange={(e) => set(`${v.slice(0, 4)}-${e.target.value}`)}>{Array.from({ length: 12 }, (_, i) => pad(i + 1)).map((m) => <option key={m} value={m}>{+m}월</option>)}</select></>
@@ -65,32 +72,37 @@ export function SalesPanel({ focus }: { focus?: string }) {
   const pill = (on: boolean, c = "#0f172a") => ({ fontSize: 13, padding: "4px 12px", borderRadius: 6, border: `1px solid ${on ? "#0f172a" : c}`, background: on ? "#0f172a" : "#fff", color: on ? "#fff" : c, fontWeight: on ? 700 : 500, cursor: "pointer" });
 
   return (
-    <div style={{ fontSize: 13 }}>
-      <h1 style={{ margin: "0 0 10px", fontSize: 24 }}>🎯 영업·공공</h1>
+    <div className="sales-root" style={{ fontSize: 13 }}>
+      <h1 style={{ margin: "0 0 10px", fontSize: 24 }}>부산아입니꺼<HfLine /></h1>
       {error ? <p className="status-banner status-banner--warning">{error}</p> : null}
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 기관·부서·사업명 검색 (기간과 상관없이 찾아요)" style={{ width: 300, border: "2px solid #2563eb", borderRadius: 6, padding: "5px 10px" }} />
-        {WORKS.map((w) => <button key={w} type="button" style={pill(work === w, w === "1인 수주 가능" ? "#16a34a" : "#334155")} onClick={() => setWork(w)}>{w}</button>)}
+        {WORKS.map((w) => <button key={w} type="button" style={pill(work === w, w === "1인 수주 가능" || w.startsWith("직접") ? "#16a34a" : "#334155")} onClick={() => setWork(w)}>{w}</button>)}
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
-        <b>기간 선택</b><Ym v={from} set={(v) => setPeriod(v, v > to ? v : to)} /> ~ <Ym v={to} set={(v) => setTo(v < from ? from : v)} /> 까지
-        {quick.map(([l, a, b]) => <button key={l} type="button" style={{ ...pill(from === a && to === b), fontSize: 12 }} onClick={() => setPeriod(a, b)}>{l}</button>)}
+        {/* tkbid처럼 연·월 하나만 고름 (기본 이번 달), ◀ ▶ 로 앞뒤 달, 전체는 모든 기간 */}
+        <b>기간</b><Ym v={from} set={(v) => setPeriod(v, v)} />
+        <button type="button" style={{ ...pill(false), fontSize: 12 }} onClick={() => setPeriod(shift(from, -1), shift(from, -1))}>◀ 지난 달</button>
+        <button type="button" style={{ ...pill(from === thisYm && to === thisYm), fontSize: 12 }} onClick={() => setPeriod(thisYm, thisYm)}>이번 달</button>
+        <button type="button" style={{ ...pill(false), fontSize: 12 }} onClick={() => setPeriod(shift(from, 1), shift(from, 1))}>다음 달 ▶</button>
+        <button type="button" style={{ ...pill(from === `${from.slice(0, 4)}-01` && to === `${from.slice(0, 4)}-12`), fontSize: 12 }} onClick={() => setPeriod(`${from.slice(0, 4)}-01`, `${from.slice(0, 4)}-12`)}>올해</button>
+        <button type="button" style={{ ...pill(from === quick[3][1] && to === quick[3][2]), fontSize: 12 }} onClick={() => setPeriod(quick[3][1], quick[3][2])}>전체</button>
         {q ? <span style={{ color: "#dc2626" }}>검색 중이라 기간 제한 없이 보여요</span> : null}
       </div>
 
-      {/* 기관 분류 카드: 정산의 매출·매입 카드처럼 */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(165px, 1fr))", gap: 6, marginBottom: 10 }}>
+      {/* 기관 분류 카드: 누르면 아래 표·목록이 그 분류로 바뀜 */}
+      <div className="org-cards" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
         {[{ o: "전체", c: "#0f172a", n: period.filter((e) => e.kind !== "적기").length, tot: period.reduce((a, e) => a + e.amount, 0), one: period.filter((e) => e.one).reduce((a, e) => a + e.amount, 0), open: period.filter((e) => e.kind === "공고" && e.date >= today).length }, ...orgCards].map((g) => (
-          <div key={g.o} onClick={() => setOtype(g.o)} style={{ ...box, cursor: "pointer", border: otype === g.o ? `2px solid ${g.c}` : box.border, background: otype === g.o ? "#f8fafc" : "#fff", opacity: g.n || g.o === "전체" ? 1 : 0.5 }}>
+          <div key={g.o} onClick={() => setOtype(g.o)} style={{ ...box, width: 170, padding: "5px 8px", lineHeight: 1.3, cursor: "pointer", border: otype === g.o ? `2px solid ${g.c}` : box.border, background: otype === g.o ? "#f8fafc" : "#fff", opacity: g.n || g.o === "전체" ? 1 : 0.5 }}>
             <div style={{ color: g.c, fontWeight: 700 }}>{g.o} <small style={{ color: "#64748b", fontWeight: 400 }}>{g.n}건</small></div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: g.c }}>{won(g.tot) || "0원"}</div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}><span style={{ color: "#64748b" }}>1인 수주 가능</span><b style={{ color: "#16a34a" }}>{won(g.one) || "0"}</b></div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}><span style={{ color: "#64748b" }}>진행 중 공고</span><b style={{ color: g.open ? "#dc2626" : "#64748b" }}>{g.open}건</b></div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: g.c }}>{won(g.tot) || "0원"}</div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#64748b" }}><span>1인 <b style={{ color: "#16a34a" }}>{won(g.one) || "0"}</b></span><span>진행 <b style={{ color: g.open ? "#dc2626" : "#64748b" }}>{g.open}건</b></span></div>
           </div>
         ))}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "200px minmax(0, 1fr) 300px", gap: 8, alignItems: "start" }}>
+      <SalesScope.Provider value={{ from, to, otype, work, q, firm, setFirm, events: data.events as never }}>{children}</SalesScope.Provider>
+      <div className="sales-grid" style={{ marginTop: 12, display: "grid", gridTemplateColumns: "260px minmax(0, 1fr)", gap: 8, alignItems: "start" }}>
         {/* 왼쪽: 부서 목록 */}
         <div style={{ ...box, borderColor: "#0f766e", maxHeight: 760, overflowY: "auto" }}>
           <b style={{ color: "#0f766e" }}>🏢 기관·부서 <small style={{ color: "#64748b", fontWeight: 400 }}>{depts.length}곳</small></b>
@@ -111,8 +123,6 @@ export function SalesPanel({ focus }: { focus?: string }) {
           })}
         </div>
 
-        {/* 가운데: 달력 */}
-        <Calendar cal={cal} setCal={setCal} events={calEv} today={today} from={from} to={to} q={q} onDay={(day) => setPick({ t: "day", day })} onEv={(ev) => setPick({ t: "ev", ev })} />
 
         {/* 오른쪽: 이번 주 할 일 + 상세 */}
         <div style={{ display: "grid", gap: 8 }}>
@@ -125,51 +135,21 @@ export function SalesPanel({ focus }: { focus?: string }) {
           </div>
         </div>
       </div>
+      <MarketsPanel />
     </div>
   );
 }
 
 function Line({ e, onClick }: { e: Ev; onClick: () => void }) {
   return (
-    <div onClick={(x) => { x.stopPropagation(); onClick(); }} title={`${e.dept} · ${e.title}`}
+    <div className="sc-line" onClick={(x) => { x.stopPropagation(); onClick(); }} title={`${e.dept} · ${e.title}`}
       style={{ display: "flex", gap: 4, fontSize: 11, lineHeight: "16px", cursor: "pointer", color: KIND[e.kind] }}>
       <span style={{ flex: 1, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{e.kind === "적기" ? "📞" : e.kind === "공고" ? "🔴" : e.kind === "예정" ? "🟣" : ""}{short(e.dept)}</span>
-      {e.amount ? <b style={{ color: "#334155" }}>{man(e.amount)}</b> : null}
+      {e.amount ? <b className="sc-amt" style={{ color: BAND[e.band ?? ""] ?? "#334155" }}>{man(e.amount)}</b> : null}
     </div>
   );
 }
 
-function Calendar({ cal, setCal, events, today, from, to, q, onDay, onEv }: { cal: Date; setCal: (d: Date) => void; events: Ev[]; today: string; from: string; to: string; q: string; onDay: (d: string) => void; onEv: (e: Ev) => void }) {
-  const start = new Date(cal); start.setDate(1 - cal.getDay());
-  const cells = Array.from({ length: 42 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d; });
-  const ym = `${cal.getFullYear()}-${pad(cal.getMonth() + 1)}`, monthEv = events.filter((e) => e.date.startsWith(ym) && e.kind !== "적기");
-  return (
-    <div style={{ ...box, borderColor: "#cbd5e1" }}>
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 12, marginBottom: 6 }}>
-        <button type="button" onClick={() => setCal(new Date(cal.getFullYear(), cal.getMonth() - 1, 1))}>‹</button>
-        <b style={{ fontSize: 18 }}>{cal.getFullYear()}년 {cal.getMonth() + 1}월</b>
-        <button type="button" onClick={() => setCal(new Date(cal.getFullYear(), cal.getMonth() + 1, 1))}>›</button>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", border: "1px solid #e5e7eb" }}>
-        {["일", "월", "화", "수", "목", "금", "토"].map((w, i) => <div key={w} style={{ textAlign: "center", padding: 3, fontWeight: 600, color: i === 0 ? "#dc2626" : i === 6 ? "#2563eb" : "#334155", borderBottom: "1px solid #e5e7eb" }}>{w}</div>)}
-        {cells.map((d) => {
-          const day = iso(d), list = events.filter((e) => e.date === day), inP = q || (day.slice(0, 7) >= from && day.slice(0, 7) <= to);
-          const sum = list.filter((e) => e.kind === "계약").reduce((a, e) => a + e.amount, 0);
-          return (
-            <div key={day} onClick={() => onDay(day)} style={{ minHeight: 92, padding: 3, borderRight: "1px solid #f1f5f9", borderBottom: "1px solid #f1f5f9", cursor: "pointer", opacity: d.getMonth() === cal.getMonth() ? 1 : 0.35, background: day === today ? "#fefce8" : inP ? "#fff" : "#fafafa" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}><b style={{ color: d.getDay() === 0 ? "#dc2626" : d.getDay() === 6 ? "#2563eb" : "#334155" }}>{d.getDate()}</b>{sum ? <span style={{ color: "#2563eb" }}>계약 {man(sum)}</span> : null}</div>
-              {list.slice(0, 4).map((e) => <Line key={e.id} e={e} onClick={() => onEv(e)} />)}
-              {list.length > 4 ? <div style={{ fontSize: 11, color: "#64748b" }}>+{list.length - 4}건 더</div> : null}
-            </div>
-          );
-        })}
-      </div>
-      <p style={{ margin: "6px 0 0", fontSize: 12, color: "#64748b" }}>
-        <b style={{ color: KIND["계약"] }}>계약</b> · <b style={{ color: KIND["공고"] }}>🔴마감 공고</b> · <b style={{ color: KIND["예정"] }}>🟣발주 예정</b> · <b style={{ color: KIND["적기"] }}>📞제안 적기</b> · 날짜를 누르면 그날 건 목록 · 이달 {monthEv.length}건 {man(monthEv.reduce((a, e) => a + e.amount, 0))}
-      </p>
-    </div>
-  );
-}
 
 function Todo({ events, cards, today, onEv, onDept }: { events: Ev[]; cards: Card[]; today: string; onEv: (e: Ev) => void; onDept: (n: string) => void }) {
   const in3 = iso(new Date(Date.now() + 3 * 864e5)), ym = today.slice(0, 7);
@@ -197,6 +177,22 @@ function DayList({ day, events, onEv }: { day: string; events: Ev[]; onEv: (e: E
   );
 }
 
+// 원문을 못 읽어도 기본 정보는 항상 보이게: 메모 "부서 · 업체 · 금액 · 계약방법"을 표로
+function Fields({ ev }: { ev: Ev }) {
+  const [first, ...rest] = (ev.memo ?? "").split("\n"), parts = first.split(" · ");
+  const rows: [string, string][] = ev.kind === "계약" && parts.length >= 3
+    ? [["발주", parts[0]], ["업체", parts[1]], ["금액", parts[2]], ["계약방법", parts[3] ?? ""]]
+    : ev.firm ? [["발주", ev.dept], ["업체", ev.firm], ["금액", won(ev.amount)], ["계약방법", ev.direct ? "수의 1인 견적" : "수의 2인 이상 견적"]]
+      : [["기관", ev.dept], ["금액", ev.amount ? won(ev.amount) : "원문 확인"], ["내용", first]];
+  return (
+    <table style={{ borderCollapse: "collapse", margin: "4px 0", fontSize: 12 }}><tbody>
+      {rows.filter(([, v]) => v).map(([k, v]) => <tr key={k}><th style={{ textAlign: "left", color: "#64748b", paddingRight: 10, fontWeight: 600 }}>{k}</th><td>{v}</td></tr>)}
+      {rest.filter(Boolean).map((l, i) => <tr key={i}><th /><td style={{ color: "#64748b" }}>{l}</td></tr>)}
+      {!ev.gg ? <tr><th style={{ textAlign: "left", color: "#64748b", paddingRight: 10 }}>출처</th><td>부산시 수의계약 공개자료 전수조사 (원문 링크 없음)</td></tr> : null}
+    </tbody></table>
+  );
+}
+
 function EvDetail({ ev, onDept }: { ev: Ev; onDept: (n: string) => void }) {
   const [sum, setSum] = useState<Sum | null>(null), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   useEffect(() => { setSum(null); setErr(""); }, [ev.id]);
@@ -207,10 +203,10 @@ function EvDetail({ ev, onDept }: { ev: Ev; onDept: (n: string) => void }) {
   };
   return (
     <div>
-      <small style={{ color: KIND[ev.kind], fontWeight: 700 }}>{ev.kind} · {ev.src} · {ev.date}{ev.one ? " · 1인 수주 가능" : ""}</small>
+      <small style={{ color: KIND[ev.kind], fontWeight: 700 }}>{ev.kind} · {ev.src} · {ev.date}{ev.direct ? " · 직접 제안(1인 견적)" : ""}{ev.band ? ` · ${ev.band}` : ""}</small>
       <h3 style={{ margin: "2px 0 6px", fontSize: 15 }}>{ev.title}</h3>
       <p style={{ margin: "2px 0" }}><a href="#" onClick={(e) => { e.preventDefault(); onDept(ev.dept); }}>{ev.dept}</a> · {ev.otype} · {ev.work}{ev.amount ? ` · ${won(ev.amount)}` : ""}{ev.firm ? ` · ${ev.firm}` : ""}</p>
-      {(ev.memo ?? "").split("\n").map((l, i) => <p key={i} style={{ margin: "2px 0", color: "#475569" }}>{l}</p>)}
+      <Fields ev={ev} />
       {ev.gg ? <button type="button" className="primary-button" style={{ width: "auto", marginTop: 6 }} disabled={busy} onClick={() => void open()}>{busy ? "원문 읽는 중…" : sum ? "요약 다시 읽기" : "원문 요약 보기"}</button> : null}
       {err ? <p style={{ color: "#dc2626" }}>{err}</p> : null}
       {sum ? <GgSum s={sum} /> : ev.link ? <p><a href={ev.link} target="_blank" rel="noreferrer">원문 새 창으로 보기 ↗</a></p> : null}

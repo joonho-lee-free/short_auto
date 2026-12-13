@@ -49,6 +49,8 @@ export interface Project {
   readonly kind?: ProjectKind;
   /** 🛍️ 쇼츠: 연결된 쇼핑 캠페인 */
   readonly campaign_id?: string | null;
+  /** 📺 채널 프리셋 (만들 때 편집 기본틀 복사) */
+  readonly channel?: string | null;
   readonly created_at: string;
   readonly updated_at: string;
   readonly current_step: StepName;

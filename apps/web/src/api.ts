@@ -76,11 +76,16 @@ export function getProject(projectId: string): Promise<Project> {
   return request<ProjectResponse>(`/api/projects/${encodeURIComponent(projectId)}`).then((data) => data.project);
 }
 
-export function createProject(projectTitle: string, kind: ProjectKind = "auto"): Promise<Project> {
+export function createProject(projectTitle: string, kind: ProjectKind = "auto", channel = ""): Promise<Project> {
   return request<ProjectResponse>("/api/projects", {
     method: "POST",
-    body: JSON.stringify({ project_title: projectTitle, kind })
+    body: JSON.stringify({ project_title: projectTitle, kind, channel })
   }).then((data) => data.project);
+}
+
+/** 📺 채널 프리셋 목록 (assets/channels/<채널>/preset) */
+export function fetchChannelPresets(): Promise<string[]> {
+  return request<{ channels: string[] }>("/api/projects/channels").then((data) => data.channels);
 }
 
 /** 프로젝트 대분류 바꾸기 (자동 / 쇼츠템플릿 / 쇼츠) */

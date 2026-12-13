@@ -1,15 +1,15 @@
 {
- "updated": "2026-12-09 11:14",
+ "updated": "2026-12-11 10:34",
  "status": {
-  "나라장터 API": "정상 (6건)",
+  "나라장터 API": "정상 (12건)",
   "모모365": "정상 (1건)",
-  "부산시 수의계약": "정상 (28건)",
+  "부산시 수의계약": "정상 (29건)",
   "부산시 발주계획": "정상 (35건)",
-  "기업마당 지원사업": "정상 (8건)",
+  "기업마당 지원사업": "정상 (9건)",
   "관광공사·정보산업진흥원": "정상 (2건)",
-  "나라장터 계약(부산 기관)": "정상 (48건)",
+  "나라장터 계약(부산 기관)": "정상 (53건)",
   "기관 게시판 5곳": "정상 (0건)",
-  "숨김": "지역제한 12건 · 5,500만 초과 16건"
+  "숨김": "지역제한 20건 · 5,500만 초과 17건"
  },
  "items": {
   "momo:2026112530173-0": {
@@ -32,6 +32,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27568",
    "memo": "부산테크노파크 · 예산 2,200만 · 지금 1인 견적 가능 구간\n블록체인 기업 글로벌진출 홍보 영상(영문) 제작 · ☎ 051-923-8312 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산테크노파크",
+    "base": 22000000.0,
+    "tel": "051-923-8312",
+    "kind": "발주 예정"
+   },
    "vat": 22000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -80,6 +86,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27723",
    "memo": "자치행정과 · 예산 2,000만 · 지금 1인 견적 가능 구간\n2026년 출향인사 신년인사회 연계 홍보 운영 · ☎ 051-888-1806 (발주 전 미리 제안)",
+   "f": {
+    "org": "자치행정과",
+    "base": 20000000.0,
+    "tel": "051-888-1806",
+    "kind": "발주 예정"
+   },
    "vat": 20000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -92,6 +104,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27720",
    "memo": "부산경제진흥원 · 예산 1,050만 · 지금 1인 견적 가능 구간\n · ☎ 051-600-1829 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산경제진흥원",
+    "base": 10500000.0,
+    "tel": "051-600-1829",
+    "kind": "발주 예정"
+   },
    "vat": 10500000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -104,6 +122,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27695",
    "memo": "부산경제진흥원 · 예산 1,500만 · 지금 1인 견적 가능 구간\n2건으로 별도 발주(광고용역 및 현수막 홍보용역) · ☎ 051-888-6918 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산경제진흥원",
+    "base": 15000000.0,
+    "tel": "051-888-6918",
+    "kind": "발주 예정"
+   },
    "vat": 15000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -116,6 +140,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27640",
    "memo": "부산경제진흥원 · 예산 900만 · 지금 1인 견적 가능 구간\n사업홍보영상제작 1식 · ☎ 051-600-1883 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산경제진흥원",
+    "base": 9000000.0,
+    "tel": "051-600-1883",
+    "kind": "발주 예정"
+   },
    "vat": 9000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -128,6 +158,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27639",
    "memo": "부산경제진흥원 · 예산 600만 · 지금 1인 견적 가능 구간\n사업홍보 1식 · ☎ 051-600-1883 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산경제진흥원",
+    "base": 6000000.0,
+    "tel": "051-600-1883",
+    "kind": "발주 예정"
+   },
    "vat": 6000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -140,6 +176,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27638",
    "memo": "부산경제진흥원 · 예산 900만 · 지금 1인 견적 가능 구간\n사업홍보 1식 · ☎ 051-600-1883 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산경제진흥원",
+    "base": 9000000.0,
+    "tel": "051-600-1883",
+    "kind": "발주 예정"
+   },
    "vat": 9000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -152,6 +194,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27635",
    "memo": "부산경제진흥원 · 예산 1,300만 · 지금 1인 견적 가능 구간\n사업홍보 1식 · ☎ 051-600-1889 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산경제진흥원",
+    "base": 13000000.0,
+    "tel": "051-600-1889",
+    "kind": "발주 예정"
+   },
    "vat": 13000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -164,6 +212,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27632",
    "memo": "부산경제진흥원 · 예산 4,400만 · 장애인기업 1인 견적 구간\n사업홍보 1식 · ☎ 051-600-1886 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산경제진흥원",
+    "base": 44000000.0,
+    "tel": "051-600-1886",
+    "kind": "발주 예정"
+   },
    "vat": 44000000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -176,6 +230,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27586",
    "memo": "부산테크노파크 · 예산 7,000만 · 1억 이하 견적 경쟁\n부산신발 판매홍보전 운영용역(1회) · ☎ 898-2691 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산테크노파크",
+    "base": 70000000.0,
+    "tel": "898-2691",
+    "kind": "발주 예정"
+   },
    "vat": 70000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(7,000만)"
@@ -188,6 +248,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27554",
    "memo": "부산과학기술고등교육진흥원 · 예산 660만 · 지금 1인 견적 가능 구간\n월별 SNS 참여형 이벤트 기획 및 운영 대행 · ☎ 051-795-5112 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산과학기술고등교육진흥원",
+    "base": 6600000.0,
+    "tel": "051-795-5112",
+    "kind": "발주 예정"
+   },
    "vat": 6600000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -200,6 +266,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27510",
    "memo": "부산기술창업투자원 · 예산 12,600만 · 경쟁입찰\n · ☎ 051-715-1751 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산기술창업투자원",
+    "base": 126000000.0,
+    "tel": "051-715-1751",
+    "kind": "발주 예정"
+   },
    "vat": 126000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(12,600만)"
@@ -212,6 +284,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27449",
    "memo": "공원여가정책과 · 예산 3,000만 · 장애인기업 1인 견적 구간\n온라인 홍보매체((SNS, 유튜브) 운영 1식 · ☎ 051-888-3796 (발주 전 미리 제안)",
+   "f": {
+    "org": "공원여가정책과",
+    "base": 30000000.0,
+    "tel": "051-888-3796",
+    "kind": "발주 예정"
+   },
    "vat": 30000000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -224,6 +302,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27596",
    "memo": "부산테크노파크 · 예산 2,000만 · 지금 1인 견적 가능 구간\n슈넷포털 자체기사 제작 및 국내외 뉴스 업로드 · ☎ 898-2691 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산테크노파크",
+    "base": 20000000.0,
+    "tel": "898-2691",
+    "kind": "발주 예정"
+   },
    "vat": 20000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -236,6 +320,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27450",
    "memo": "공원여가정책과 · 예산 2,000만 · 지금 1인 견적 가능 구간\n갈맷길 디지털 콘텐츠 제작용역 1식 · ☎ 051-888-3796 (발주 전 미리 제안)",
+   "f": {
+    "org": "공원여가정책과",
+    "base": 20000000.0,
+    "tel": "051-888-3796",
+    "kind": "발주 예정"
+   },
    "vat": 20000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -248,6 +338,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27401",
    "memo": "(재)영화의전당 · 예산 1,846만 · 지금 1인 견적 가능 구간\nSNS 및 온라인 콘텐츠 제작 · ☎ 051-780-6143 (발주 전 미리 제안)",
+   "f": {
+    "org": "(재)영화의전당",
+    "base": 18459000.0,
+    "tel": "051-780-6143",
+    "kind": "발주 예정"
+   },
    "vat": 18460000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -260,6 +356,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27400",
    "memo": "(재)영화의전당 · 예산 855만 · 지금 1인 견적 가능 구간\n유튜브 릴스 등 콘텐츠 제작 · ☎ 051-780-6143 (발주 전 미리 제안)",
+   "f": {
+    "org": "(재)영화의전당",
+    "base": 8550000.0,
+    "tel": "051-780-6143",
+    "kind": "발주 예정"
+   },
    "vat": 8550000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -272,6 +374,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27253",
    "memo": "부산문화재단 · 예산 1,500만 · 지금 1인 견적 가능 구간\n영상 콘텐츠 3편 제작 · ☎ 051-745-7236 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산문화재단",
+    "base": 15000000.0,
+    "tel": "051-745-7236",
+    "kind": "발주 예정"
+   },
    "vat": 15000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -284,6 +392,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27148",
    "memo": "부산정보산업진흥원 · 예산 1,650만 · 지금 1인 견적 가능 구간\n- · ☎ 051-749-9154 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산정보산업진흥원",
+    "base": 16500000.0,
+    "tel": "051-749-9154",
+    "kind": "발주 예정"
+   },
    "vat": 16500000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -296,6 +410,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27130",
    "memo": "부산정보산업진흥원 · 예산 4,000만 · 장애인기업 1인 견적 구간\n콘텐츠 커넥트 네트워킹 데이 운영 용역 1식 · ☎ 051-749-9143 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산정보산업진흥원",
+    "base": 40000000.0,
+    "tel": "051-749-9143",
+    "kind": "발주 예정"
+   },
    "vat": 40000000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -308,6 +428,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27124",
    "memo": "부산정보산업진흥원 · 예산 2,200만 · 지금 1인 견적 가능 구간\n- · ☎ 051-749-9154 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산정보산업진흥원",
+    "base": 22000000.0,
+    "tel": "051-749-9154",
+    "kind": "발주 예정"
+   },
    "vat": 22000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -320,6 +446,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27122",
    "memo": "부산정보산업진흥원 · 예산 9,000만 · 1억 이하 견적 경쟁\n콘텐츠기업 엑셀러레이팅 운영 용역 1식 · ☎ 051-749-9189 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산정보산업진흥원",
+    "base": 90000000.0,
+    "tel": "051-749-9189",
+    "kind": "발주 예정"
+   },
    "vat": 90000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(9,000만)"
@@ -332,6 +464,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27119",
    "memo": "부산정보산업진흥원 · 예산 23,545만 · 경쟁입찰\n해운대수목원 디지털 체험 앱 콘텐츠 고도화 용역 1식 · ☎ 051-749-9166 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산정보산업진흥원",
+    "base": 235450000.0,
+    "tel": "051-749-9166",
+    "kind": "발주 예정"
+   },
    "vat": 235450000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(23,545만)"
@@ -344,6 +482,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27108",
    "memo": "부산정보산업진흥원 · 예산 8,000만 · 1억 이하 견적 경쟁\n시설 청소 용역 1식 · ☎ 051-749-9134 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산정보산업진흥원",
+    "base": 80000000.0,
+    "tel": "051-749-9134",
+    "kind": "발주 예정"
+   },
    "vat": 80000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(8,000만)"
@@ -356,6 +500,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27106",
    "memo": "부산정보산업진흥원 · 예산 24,000만 · 경쟁입찰\n시설/프로그램/홍보 운영 등 1식 · ☎ 051-749-9163 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산정보산업진흥원",
+    "base": 240000000.0,
+    "tel": "051-749-9163",
+    "kind": "발주 예정"
+   },
    "vat": 240000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(24,000만)"
@@ -368,6 +518,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=26670",
    "memo": "인재개발원 · 예산 16,000만 · 경쟁입찰\n· 부산형 특화 이러닝 콘텐츠 신규 개발: 4개 과정· 시정변화 내용 반영 재개발(개발연도 순 고려): 2개 · ☎ 051-366-7516 (발주 전 미리 제안)",
+   "f": {
+    "org": "인재개발원",
+    "base": 160000000.0,
+    "tel": "051-366-7516",
+    "kind": "발주 예정"
+   },
    "vat": 160000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(16,000만)"
@@ -380,6 +536,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27720",
    "memo": "부산경제진흥원 · 예산 1,050만 · 지금 1인 견적 가능 구간\n · ☎ 051-600-1829 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산경제진흥원",
+    "base": 10500000.0,
+    "tel": "051-600-1829",
+    "kind": "발주 예정"
+   },
    "vat": 10500000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -392,6 +554,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27603",
    "memo": "부산테크노파크 · 예산 1,000만 · 지금 1인 견적 가능 구간\n패션디자이너 공동 마케팅 용역 (1식) · ☎ 631-7221 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산테크노파크",
+    "base": 10000000.0,
+    "tel": "631-7221",
+    "kind": "발주 예정"
+   },
    "vat": 10000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -404,6 +572,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27400",
    "memo": "(재)영화의전당 · 예산 855만 · 지금 1인 견적 가능 구간\n유튜브 릴스 등 콘텐츠 제작 · ☎ 051-780-6143 (발주 전 미리 제안)",
+   "f": {
+    "org": "(재)영화의전당",
+    "base": 8550000.0,
+    "tel": "051-780-6143",
+    "kind": "발주 예정"
+   },
    "vat": 8550000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -416,6 +590,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27602",
    "memo": "부산테크노파크 · 예산 4,200만 · 장애인기업 1인 견적 구간\n의류제조소공인 대상 미디어마케팅 용역 (1식) · ☎ 631-7221 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산테크노파크",
+    "base": 42000000.0,
+    "tel": "631-7221",
+    "kind": "발주 예정"
+   },
    "vat": 42000000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -428,6 +608,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27690",
    "memo": "부산경제진흥원 · 예산 3,000만 · 장애인기업 1인 견적 구간\n정보망 내 웹 콘텐츠 제작(카드뉴스포스터영상 등) · ☎ 051-888-6918 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산경제진흥원",
+    "base": 30000000.0,
+    "tel": "051-888-6918",
+    "kind": "발주 예정"
+   },
    "vat": 30000000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -440,6 +626,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27361",
    "memo": "부산문화재단 · 예산 1,800만 · 지금 1인 견적 가능 구간\n원로예술인 3~4명의 영상콘텐츠 기획 및 제작 · ☎ 051-745-7207 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산문화재단",
+    "base": 18000000.0,
+    "tel": "051-745-7207",
+    "kind": "발주 예정"
+   },
    "vat": 18000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -452,6 +644,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=27325",
    "memo": "부산문화재단 · 예산 1,000만 · 지금 1인 견적 가능 구간\n치유 콘텐츠 개발 및 운영 및 영상제작 · ☎ 051-745-7262 (발주 전 미리 제안)",
+   "f": {
+    "org": "부산문화재단",
+    "base": 10000000.0,
+    "tel": "051-745-7262",
+    "kind": "발주 예정"
+   },
    "vat": 10000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -464,6 +662,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=26666",
    "memo": "인재개발원 · 예산 16,000만 · 경쟁입찰\n· 부산형 특화 이러닝 콘텐츠 신규 개발: 4개 과정· 시정변화 내용 반영 재개발(개발연도 순 고려): 2개 · ☎ 051-366-7516 (발주 전 미리 제안)",
+   "f": {
+    "org": "인재개발원",
+    "base": 160000000.0,
+    "tel": "051-366-7516",
+    "kind": "발주 예정"
+   },
    "vat": 160000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(16,000만)"
@@ -476,6 +680,12 @@
    "src": "부산시 발주계획",
    "link": "https://www.busan.go.kr/depart/orderplans/view?orderNo=26690",
    "memo": "창조교육과 · 예산 16,000만 · 경쟁입찰\n미디어월/미디어아트전시관/동화체험관 등 콘텐츠 도입 · ☎ 051-888-2026 (발주 전 미리 제안)",
+   "f": {
+    "org": "창조교육과",
+    "base": 160000000.0,
+    "tel": "051-888-2026",
+    "kind": "발주 예정"
+   },
    "vat": 160000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(16,000만)"
@@ -573,6 +783,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216697&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "공감소통담당관 · 스테이지플레이 · 50,600,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "공감소통담당관",
+    "winner": "스테이지플레이",
+    "win_amt": 50600000.0,
+    "method": "수의1인견적",
+    "close": "2026-12-02"
+   },
    "vat": 50600000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -586,6 +803,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216441&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "해양수도외교과 · 주식회사 옹골찬사람들 · 27,600,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "해양수도외교과",
+    "winner": "주식회사 옹골찬사람들",
+    "win_amt": 27600000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-30"
+   },
    "vat": 27600000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -599,6 +823,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216538&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "관광마이스산업과 · 주식회사 옹골찬사람들 · 41,400,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "관광마이스산업과",
+    "winner": "주식회사 옹골찬사람들",
+    "win_amt": 41400000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-30"
+   },
    "vat": 41400000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -612,6 +843,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216589&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "공항기획과 · 에이에프이 · 18,300,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "공항기획과",
+    "winner": "에이에프이",
+    "win_amt": 18300000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-30"
+   },
    "vat": 18300000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -625,6 +863,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216272&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "청렴담당관 · (주)프로덕션리뷰 · 8,096,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "청렴담당관",
+    "winner": "(주)프로덕션리뷰",
+    "win_amt": 8096000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-23"
+   },
    "vat": 8096000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -638,6 +883,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216299&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "공항기획과 · (주)프로덕션리뷰 · 20,240,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "공항기획과",
+    "winner": "(주)프로덕션리뷰",
+    "win_amt": 20240000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-23"
+   },
    "vat": 20240000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -651,6 +903,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216503&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "공감소통담당관 · (주) 왁자지껄서커스 · 36,360,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "공감소통담당관",
+    "winner": "(주) 왁자지껄서커스",
+    "win_amt": 36360000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-23"
+   },
    "vat": 36360000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -664,6 +923,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216134&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "공감소통담당관 · (주)스페이스팟 · 19,990,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "공감소통담당관",
+    "winner": "(주)스페이스팟",
+    "win_amt": 19990000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-19"
+   },
    "vat": 19990000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -677,6 +943,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215950&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "조직담당관 · 주식회사 싸이트브랜딩 · 7,268,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "조직담당관",
+    "winner": "주식회사 싸이트브랜딩",
+    "win_amt": 7268000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-17"
+   },
    "vat": 7268000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -690,6 +963,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216268&curPage=1&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "총무과 · 에이에프이 · 9,200,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "총무과",
+    "winner": "에이에프이",
+    "win_amt": 9200000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-16"
+   },
    "vat": 9200000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -703,6 +983,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215899&curPage=2&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "현대미술관 · 김정활 · 15,000,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "현대미술관",
+    "winner": "김정활",
+    "win_amt": 15000000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-11"
+   },
    "vat": 15000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -716,6 +1003,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215793&curPage=2&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "부산근현대역사관 · 한길기획 · 39,100,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "부산근현대역사관",
+    "winner": "한길기획",
+    "win_amt": 39100000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-11"
+   },
    "vat": 39100000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -729,6 +1023,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215604&curPage=2&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "사회연대경제과 · 주식회사 녹색바구니 · 9,400,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "사회연대경제과",
+    "winner": "주식회사 녹색바구니",
+    "win_amt": 9400000.0,
+    "method": "수의1인견적",
+    "close": "2026-10-27"
+   },
    "vat": 9400000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -742,6 +1043,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215368&curPage=2&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "클래식부산 · 디자인글꼴 · 26,824,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "클래식부산",
+    "winner": "디자인글꼴",
+    "win_amt": 26824000.0,
+    "method": "수의1인견적",
+    "close": "2026-10-23"
+   },
    "vat": 26824000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -755,6 +1063,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600225358&curPage=2&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "시립박물관 · 띵크닷 · 21,500,000원 · 수의2인이상견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "시립박물관",
+    "winner": "띵크닷",
+    "win_amt": 21500000.0,
+    "method": "수의2인이상견적",
+    "close": "2026-10-23"
+   },
    "vat": 21500000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -768,6 +1083,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215271&curPage=2&schCtrtkindcd=2&schKeywordB=%ED%99%8D%EB%B3%B4",
    "memo": "미디어기획담당관 · 앨리스플래닛 주식회사 · 20,240,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "미디어기획담당관",
+    "winner": "앨리스플래닛 주식회사",
+    "win_amt": 20240000.0,
+    "method": "수의1인견적",
+    "close": "2026-10-14"
+   },
    "vat": 20240000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -781,6 +1103,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216590&curPage=1&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
    "memo": "복지정책과 · 맵스 주식회사 · 13,300,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "복지정책과",
+    "winner": "맵스 주식회사",
+    "win_amt": 13300000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-23"
+   },
    "vat": 13300000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -794,6 +1123,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216082&curPage=1&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
    "memo": "원자력안전과 · (주)프로덕션리뷰 · 18,300,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "원자력안전과",
+    "winner": "(주)프로덕션리뷰",
+    "win_amt": 18300000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-20"
+   },
    "vat": 18300000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -807,6 +1143,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215838&curPage=2&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
    "memo": "부산근현대역사관 · 에이에프이(AFE) · 19,700,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "부산근현대역사관",
+    "winner": "에이에프이(AFE)",
+    "win_amt": 19700000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-13"
+   },
    "vat": 19700000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -820,6 +1163,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215775&curPage=2&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
    "memo": "안전정책과 · (주)디알 · 8,000,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "안전정책과",
+    "winner": "(주)디알",
+    "win_amt": 8000000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-09"
+   },
    "vat": 8000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -833,6 +1183,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215673&curPage=2&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
    "memo": "클래식부산 · 주식회사 싸이트브랜딩 · 52,250,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "클래식부산",
+    "winner": "주식회사 싸이트브랜딩",
+    "win_amt": 52250000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-05"
+   },
    "vat": 52250000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -846,6 +1203,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216004&curPage=2&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
    "memo": "시립미술관 · 하이고마 스튜디오 · 3,135,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "시립미술관",
+    "winner": "하이고마 스튜디오",
+    "win_amt": 3135000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-02"
+   },
    "vat": 3135000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -859,6 +1223,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215231&curPage=2&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
    "memo": "복지정책과 · 맵스 주식회사 · 19,180,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "복지정책과",
+    "winner": "맵스 주식회사",
+    "win_amt": 19180000.0,
+    "method": "수의1인견적",
+    "close": "2026-10-19"
+   },
    "vat": 19180000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -872,6 +1243,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215458&curPage=2&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
    "memo": "투자유치과 · 싸이트브랜딩 · 7,270,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "투자유치과",
+    "winner": "싸이트브랜딩",
+    "win_amt": 7270000.0,
+    "method": "수의1인견적",
+    "close": "2026-10-16"
+   },
    "vat": 7270000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -885,6 +1263,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215139&curPage=3&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
    "memo": "생활체육과 · 레드루스터필름 · 12,700,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "생활체육과",
+    "winner": "레드루스터필름",
+    "win_amt": 12700000.0,
+    "method": "수의1인견적",
+    "close": "2026-10-13"
+   },
    "vat": 12700000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -898,6 +1283,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215770&curPage=1&schCtrtkindcd=2&schKeywordB=%EC%BD%98%ED%85%90%EC%B8%A0",
    "memo": "보건위생과 · 스튜디오 버디 · 19,850,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "보건위생과",
+    "winner": "스튜디오 버디",
+    "win_amt": 19850000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-11"
+   },
    "vat": 19850000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -911,6 +1303,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215726&curPage=1&schCtrtkindcd=2&schKeywordB=%EC%BD%98%ED%85%90%EC%B8%A0",
    "memo": "부산근현대역사관 · 빨간집(Red House) · 16,650,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "부산근현대역사관",
+    "winner": "빨간집(Red House)",
+    "win_amt": 16650000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-09"
+   },
    "vat": 16650000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -924,6 +1323,13 @@
    "src": "부산시 수의계약",
    "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600215742&curPage=1&schCtrtkindcd=2&schKeywordB=%EC%9C%A0%ED%8A%9C%EB%B8%8C",
    "memo": "미디어기획담당관 · (주) 왁자지껄서커스 · 43,640,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "미디어기획담당관",
+    "winner": "(주) 왁자지껄서커스",
+    "win_amt": 43640000.0,
+    "method": "수의1인견적",
+    "close": "2026-11-09"
+   },
    "vat": 43640000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -935,6 +1341,18 @@
    "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01882751&bidPbancOrd=000",
    "deadline": true,
    "src": "나라장터",
+   "f": {
+    "org": "부산광역시 의회사무처",
+    "no": "R26BK01882751",
+    "method": "수의계약",
+    "kind": "일반용역",
+    "base": 50000000.0,
+    "rate": "88",
+    "close": "2026-12-11 10:00:00",
+    "person": "김용수",
+    "tel": "051-888-8321",
+    "region": ""
+   },
    "memo": "부산광역시 의회사무처 · 추정 4,545만 · 수의계약 · 장애인기업 1인 견적 구간\n개찰 2026-12-11 11:00:00 · 참가자격(지역·직접생산)은 원문 확인",
    "vat": 49995000.00000001,
    "fit": "장애인기업 후 가능",
@@ -947,6 +1365,18 @@
    "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01883761&bidPbancOrd=000",
    "deadline": true,
    "src": "나라장터",
+   "f": {
+    "org": "경상남도교육청",
+    "no": "R26BK01883761",
+    "method": "제한경쟁",
+    "kind": "일반용역",
+    "base": 157839000.0,
+    "rate": "",
+    "close": "2026-12-18 10:00:00",
+    "person": "김경희",
+    "tel": "055-268-1475",
+    "region": ""
+   },
    "memo": "경상남도교육청 · 추정 14,349만 · 제한경쟁 · 경쟁입찰\n개찰 2026-12-22 16:00:00 · 참가자격(지역·직접생산)은 원문 확인",
    "vat": 157839000.0,
    "fit": "",
@@ -959,6 +1389,18 @@
    "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01884025&bidPbancOrd=000",
    "deadline": true,
    "src": "나라장터",
+   "f": {
+    "org": "경상남도",
+    "no": "R26BK01884025",
+    "method": "제한경쟁",
+    "kind": "일반용역",
+    "base": 268311000.0,
+    "rate": "",
+    "close": "",
+    "person": "이수진",
+    "tel": "055-211-3885",
+    "region": ""
+   },
    "memo": "경상남도 · 추정 24,392만 · 제한경쟁 · 경쟁입찰\n개찰 2026-12-28 18:00:00 · 참가자격(지역·직접생산)은 원문 확인",
    "vat": 268312000.00000003,
    "fit": "",
@@ -971,6 +1413,18 @@
    "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01884089&bidPbancOrd=000",
    "deadline": true,
    "src": "나라장터",
+   "f": {
+    "org": "경상남도",
+    "no": "R26BK01884089",
+    "method": "제한경쟁",
+    "kind": "일반용역",
+    "base": 350910000.0,
+    "rate": "",
+    "close": "",
+    "person": "이수진",
+    "tel": "055-211-3885",
+    "region": ""
+   },
    "memo": "경상남도 · 추정 31,901만 · 제한경쟁 · 경쟁입찰\n개찰 2026-12-28 17:30:00 · 참가자격(지역·직접생산)은 원문 확인",
    "vat": 350911000.0,
    "fit": "",
@@ -983,6 +1437,18 @@
    "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01887310&bidPbancOrd=000",
    "deadline": true,
    "src": "나라장터",
+   "f": {
+    "org": "국가유산청",
+    "no": "R26BK01887310",
+    "method": "제한경쟁",
+    "kind": "일반용역",
+    "base": 106000000.0,
+    "rate": "",
+    "close": "2026-12-22 10:00:00",
+    "person": "윤효심",
+    "tel": "042-481-4746",
+    "region": ""
+   },
    "memo": "국가유산청 · 추정 9,636만 · 제한경쟁 · 1억 이하 견적 경쟁\n개찰 2026-12-22 11:00:00 · 참가자격(지역·직접생산)은 원문 확인",
    "vat": 105996000.00000001,
    "fit": "",
@@ -995,6 +1461,18 @@
    "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01887072&bidPbancOrd=000",
    "deadline": true,
    "src": "나라장터",
+   "f": {
+    "org": "경상남도 창원시",
+    "no": "R26BK01887072",
+    "method": "제한경쟁",
+    "kind": "일반용역",
+    "base": 120909640.0,
+    "rate": "",
+    "close": "2026-12-22 10:00:00",
+    "person": "송윤수",
+    "tel": "070-4056-6758",
+    "region": ""
+   },
    "memo": "경상남도 창원시 · 추정 10,881만 · 제한경쟁 · 경쟁입찰\n개찰 2026-12-22 11:00:00 · 참가자격(지역·직접생산)은 원문 확인",
    "vat": 119691000.00000001,
    "fit": "",
@@ -1009,6 +1487,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02504551&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 수영구 · (주)디알 · 5,225,000원 · 수의계약\n계약 부산광역시 수영구 재무과 양나현 (계약 담당)",
+   "f": {
+    "org": "부산광역시 수영구",
+    "no": "R26TE20520853",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-03 ~ 금차 7일, 총차 7일",
+    "winner": "(주)디알",
+    "win_amt": 5225000,
+    "person": "부산광역시 수영구 양나현",
+    "tel": "",
+    "close": "2026-12-03"
+   },
    "vat": 5225000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1022,6 +1512,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02274455&ctrtChgOrd=01&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "재단법인부산남구문화재단 · 에프 스튜디오 · 4,332,000원 · 수의계약\n계약 재단법인부산남구문화재단 기획경영팀 우혜리 (계약 담당)",
+   "f": {
+    "org": "재단법인부산남구문화재단",
+    "no": "R26TE20569168",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-04 ~ 금차 66일, 총차 66일",
+    "winner": "에프 스튜디오",
+    "win_amt": 4332000,
+    "person": "재단법인부산남구문화재단 우혜리",
+    "tel": "051-608-1524",
+    "close": "2026-12-04"
+   },
    "vat": 4332000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1035,6 +1537,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02507913&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 북구 · 스페이스 씨 · 2,000,000원 · 수의계약\n계약 부산광역시 북구 부산 북구청 재무과 정성욱 (계약 담당)",
+   "f": {
+    "org": "부산광역시 북구",
+    "no": "R26TE20613108",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-07 ~ 금차 5일, 총차 5일",
+    "winner": "스페이스 씨",
+    "win_amt": 2000000,
+    "person": "부산광역시 북구 정성욱",
+    "tel": "051-309-4146",
+    "close": "2026-12-07"
+   },
    "vat": 2000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1048,6 +1562,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02507510&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 기장군 · 주식회사 스윙크 · 7,360,000원 · 수의계약\n계약 부산광역시 기장군 재무과 김지영 (계약 담당)",
+   "f": {
+    "org": "부산광역시 기장군",
+    "no": "R26TE20562988",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-04 ~ 금차 8일, 총차 8일",
+    "winner": "주식회사 스윙크",
+    "win_amt": 7360000,
+    "person": "부산광역시 기장군 김지영",
+    "tel": "051-709-4144",
+    "close": "2026-12-04"
+   },
    "vat": 7360000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1061,6 +1587,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02468503&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "재단법인 부산정보산업진흥원 · (주)프렌코(FRENKOR) · 23,477,000원 · 수의계약\n계약 재단법인 부산정보산업진흥원 소통경영단 최슬기 (계약 담당)",
+   "f": {
+    "org": "재단법인 부산정보산업진흥원",
+    "no": "R26TE20336591",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-27 ~ 금차 35일, 총차 35일",
+    "winner": "(주)프렌코(FRENKOR)",
+    "win_amt": 23477000,
+    "person": "재단법인 부산정보산업진흥원 최슬기",
+    "tel": "051-749-9332",
+    "close": "2026-11-27"
+   },
    "vat": 23477000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -1074,6 +1612,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02283971&ctrtChgOrd=01&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 · 주식회사 페이퍼캠(papercam Co.,Ltd) · 27,600,000원 · 수의계약\n계약 부산광역시 회계재산담당관 최유선 (계약 담당)",
+   "f": {
+    "org": "부산광역시",
+    "no": "R26TE20332556",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-27 ~ 금차 49일, 총차 49일",
+    "winner": "주식회사 페이퍼캠(papercam Co.,Ltd)",
+    "win_amt": 27600000,
+    "person": "부산광역시 최유선",
+    "tel": "051-888-2235",
+    "close": "2026-11-27"
+   },
    "vat": 27600000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -1087,6 +1637,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02477873&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "재단법인부산테크노파크 · 주식회사 옹골찬사람들 · 10,000,000원 · 수의계약\n계약 재단법인부산테크노파크 경영지원실 권지영 (계약 담당)",
+   "f": {
+    "org": "재단법인부산테크노파크",
+    "no": "R26TE20483702",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-27 ~ 금차 18일, 총차 18일",
+    "winner": "주식회사 옹골찬사람들",
+    "win_amt": 10000000,
+    "person": "재단법인부산테크노파크 권지영",
+    "tel": "",
+    "close": "2026-11-27"
+   },
    "vat": 10000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1100,6 +1662,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02246575&ctrtChgOrd=01&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 의회사무처 · 노드랩 · 21,200,000원 · 수의계약\n계약 부산광역시 의회사무처 의정정책관 김용수 (계약 담당)",
+   "f": {
+    "org": "부산광역시 의회사무처",
+    "no": "R26TE20380507",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-27 ~ 금차 71일, 총차 71일",
+    "winner": "노드랩",
+    "win_amt": 21200000,
+    "person": "부산광역시 의회사무처 김용수",
+    "tel": "051-888-8321",
+    "close": "2026-11-27"
+   },
    "vat": 21200000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1113,6 +1687,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02482476&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 · 주식회사 옹골찬사람들 · 27,600,000원 · 수의계약\n계약 부산광역시 회계재산담당관 황선미 (계약 담당)",
+   "f": {
+    "org": "부산광역시",
+    "no": "R26TE20380050",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-30 ~ 금차 5일, 총차 5일",
+    "winner": "주식회사 옹골찬사람들",
+    "win_amt": 27600000,
+    "person": "부산광역시 황선미",
+    "tel": "051-888-2242",
+    "close": "2026-11-30"
+   },
    "vat": 27600000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -1126,6 +1712,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02485709&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 부산진구 · S．O．K management · 16,020,000원 · 수의계약\n계약 부산광역시 부산진구 재무과 정미향 (계약 담당)",
+   "f": {
+    "org": "부산광역시 부산진구",
+    "no": "R26TE20384371",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-30 ~ 금차 24일, 총차 24일",
+    "winner": "S．O．K management",
+    "win_amt": 16020000,
+    "person": "부산광역시 부산진구 정미향",
+    "tel": "051-605-6521",
+    "close": "2026-11-30"
+   },
    "vat": 16020000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1139,6 +1737,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02476077&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "재단법인부산과학기술고등교육진흥원 · 주식회사 파운더 · 120,860,000원 · 제한경쟁\n계약 재단법인부산과학기술고등교육진흥원 경영지원실 정세화 (계약 담당)",
+   "f": {
+    "org": "재단법인부산과학기술고등교육진흥원",
+    "no": "R26BK01782561",
+    "method": "제한경쟁",
+    "kind": "기술용역",
+    "period": "2026-11-30 ~ 금차 78일, 총차 78일",
+    "winner": "주식회사 파운더",
+    "win_amt": 120860000,
+    "person": "재단법인부산과학기술고등교육진흥원 정세화",
+    "tel": "051-795-5134",
+    "close": "2026-11-30"
+   },
    "vat": 120860000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(12,086만)"
@@ -1152,6 +1762,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02033874&ctrtChgOrd=01&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "재단법인 부산정보산업진흥원 · 주식회사 파운더 · 90,000,000원 · 제한경쟁\n계약 재단법인 부산정보산업진흥원 소통경영단 최슬기 (계약 담당)",
+   "f": {
+    "org": "재단법인 부산정보산업진흥원",
+    "no": "R26BK01527394",
+    "method": "제한경쟁",
+    "kind": "기술용역",
+    "period": "2026-11-30 ~ 금차 158일, 총차 158일",
+    "winner": "주식회사 파운더",
+    "win_amt": 90000000,
+    "person": "재단법인 부산정보산업진흥원 최슬기",
+    "tel": "051-749-9332",
+    "close": "2026-11-30"
+   },
    "vat": 90000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(9,000만)"
@@ -1165,6 +1787,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02473941&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "재단법인부산남구문화재단 · 스튜디오 미더덕 · 2,821,400원 · 수의계약\n계약 재단법인부산남구문화재단 기획경영팀 우혜리 (계약 담당)",
+   "f": {
+    "org": "재단법인부산남구문화재단",
+    "no": "R26TE20261656",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-26 ~ 금차 23일, 총차 23일",
+    "winner": "스튜디오 미더덕",
+    "win_amt": 2821400,
+    "person": "재단법인부산남구문화재단 우혜리",
+    "tel": "051-608-1524",
+    "close": "2026-11-26"
+   },
    "vat": 2821400.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1178,6 +1812,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02482268&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 기장군 · (주)프로덕션리뷰 · 4,600,000원 · 수의계약\n계약 부산광역시 기장군 재무과 김지영 (계약 담당)",
+   "f": {
+    "org": "부산광역시 기장군",
+    "no": "R26TE20337307",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-27 ~ 금차 9일, 총차 9일",
+    "winner": "(주)프로덕션리뷰",
+    "win_amt": 4600000,
+    "person": "부산광역시 기장군 김지영",
+    "tel": "051-709-4144",
+    "close": "2026-11-27"
+   },
    "vat": 4600000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1191,6 +1837,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02500796&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산관광공사 · 이에스피나인 주식회사 · 6,050,000원 · 수의계약\n계약 부산관광공사 경영지원팀 성혜지 (계약 담당)",
+   "f": {
+    "org": "부산관광공사",
+    "no": "R26TE20519882",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-02 ~ 금차 13일, 총차 13일",
+    "winner": "이에스피나인 주식회사",
+    "win_amt": 6050000,
+    "person": "부산관광공사 성혜지",
+    "tel": "051-780-2163",
+    "close": "2026-12-02"
+   },
    "vat": 6050000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1204,6 +1862,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02497825&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 기장군 · 주식회사 해움아이티 · 22,120,000원 · 수의계약\n계약 부산광역시 기장군 재무과 김지영 (계약 담당)",
+   "f": {
+    "org": "부산광역시 기장군",
+    "no": "R26TE20523348",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-02 ~ 금차 26일, 총차 26일",
+    "winner": "주식회사 해움아이티",
+    "win_amt": 22120000,
+    "person": "부산광역시 기장군 김지영",
+    "tel": "051-709-4144",
+    "close": "2026-12-02"
+   },
    "vat": 22120000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -1217,6 +1887,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02497218&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 동구 · (주)케이쓰리아이 · 19,855,000원 · 수의계약\n계약 부산광역시 동구 재무과 남수현 (계약 담당)",
+   "f": {
+    "org": "부산광역시 동구",
+    "no": "R26TE20479993",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-02 ~ 금차 20일, 총차 20일",
+    "winner": "(주)케이쓰리아이",
+    "win_amt": 19855000,
+    "person": "부산광역시 동구 남수현",
+    "tel": "051-440-4144",
+    "close": "2026-12-02"
+   },
    "vat": 19855000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1230,6 +1912,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02443295&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "재단법인 부산정보산업진흥원 · 주식회사 스페이스팟 · 10,000,000원 · 수의계약\n계약 재단법인 부산정보산업진흥원 소통경영단 오유진 (계약 담당)",
+   "f": {
+    "org": "재단법인 부산정보산업진흥원",
+    "no": "R26TE20022612",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-19 ~ 금차 30일, 총차 30일",
+    "winner": "주식회사 스페이스팟",
+    "win_amt": 10000000,
+    "person": "재단법인 부산정보산업진흥원 오유진",
+    "tel": "051-749-9433",
+    "close": "2026-11-19"
+   },
    "vat": 10000000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1243,6 +1937,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02351134&ctrtChgOrd=01&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 클래식부산 · 디자인글꼴 · 26,824,000원 · 수의계약\n계약 부산광역시 클래식부산 관리팀 한예린 (계약 담당)",
+   "f": {
+    "org": "부산광역시 클래식부산",
+    "no": "R26TE20057351",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-20 ~ 금차 60일, 총차 60일",
+    "winner": "디자인글꼴",
+    "win_amt": 26824000,
+    "person": "부산광역시 클래식부산 한예린",
+    "tel": "",
+    "close": "2026-11-20"
+   },
    "vat": 26824000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -1256,6 +1962,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02445439&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "문화체육관광부 국립국악원 부산국악원 · 위위크데이 · 10,076,000원 · 일반경쟁\n계약 문화체육관광부 국립국악원 부산국악원 행정지원과 김승수 (계약 담당)",
+   "f": {
+    "org": "문화체육관광부 국립국악원 부산국악원",
+    "no": "R26TE20050060",
+    "method": "일반경쟁",
+    "kind": "기술용역",
+    "period": "2026-11-20 ~ 금차 19일, 총차 19일",
+    "winner": "위위크데이",
+    "win_amt": 10076000,
+    "person": "문화체육관광부 국립국악원 부산국악원 김승수",
+    "tel": "051-811-0020",
+    "close": "2026-11-20"
+   },
    "vat": 10076000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1269,6 +1987,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02455065&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 부산진구 · 주식회사 왁자지껄서커스 · 16,200,000원 · 수의계약\n계약 부산광역시 부산진구 재무과 정미향 (계약 담당)",
+   "f": {
+    "org": "부산광역시 부산진구",
+    "no": "R26TE20099614",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-23 ~ 금차 30일, 총차 30일",
+    "winner": "주식회사 왁자지껄서커스",
+    "win_amt": 16200000,
+    "person": "부산광역시 부산진구 정미향",
+    "tel": "051-605-6521",
+    "close": "2026-11-23"
+   },
    "vat": 16200000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1282,6 +2012,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02437340&ctrtChgOrd=01&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산관광공사 · 더 마스터컴퍼니 · 239,827,500원 · 제한경쟁\n계약 부산관광공사 경영지원팀 한민기 (계약 담당)",
+   "f": {
+    "org": "부산관광공사",
+    "no": "R26BK01779010",
+    "method": "제한경쟁",
+    "kind": "기술용역",
+    "period": "2026-11-23 ~ 금차 25일, 총차 25일",
+    "winner": "더 마스터컴퍼니",
+    "win_amt": 239827500,
+    "person": "부산관광공사 한민기",
+    "tel": "051-780-2161",
+    "close": "2026-11-23"
+   },
    "vat": 239827500.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(23,983만)"
@@ -1295,6 +2037,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02463119&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 강서구 · 미드나잇 프로덕션 · 7,837,000원 · 수의계약\n계약 부산광역시 강서구 재무과 윤유림 (계약 담당)",
+   "f": {
+    "org": "부산광역시 강서구",
+    "no": "R26TE20143932",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-24 ~ 금차 29일, 총차 29일",
+    "winner": "미드나잇 프로덕션",
+    "win_amt": 7837000,
+    "person": "부산광역시 강서구 윤유림",
+    "tel": "051-970-4144",
+    "close": "2026-11-24"
+   },
    "vat": 7837000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1308,6 +2062,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02455233&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시교육청 부산광역시립중앙도서관 · 워크라운드스튜디오 · 1,650,000원 · 수의계약\n계약 부산광역시교육청 부산광역시립중앙도서관 총무과 김혜경 (계약 담당)",
+   "f": {
+    "org": "부산광역시교육청 부산광역시립중앙도서관",
+    "no": "R26TE20146835",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-23 ~ 금차 23일, 총차 23일",
+    "winner": "워크라운드스튜디오",
+    "win_amt": 1650000,
+    "person": "부산광역시교육청 부산광역시립중앙도서관 김혜경",
+    "tel": "051-250-0304",
+    "close": "2026-11-23"
+   },
    "vat": 1650000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1321,6 +2087,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02463334&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "(재)부산디자인진흥원 · 비앤드디자인 · 8,624,000원 · 수의계약\n계약 (재)부산디자인진흥원 경영지원팀 정훤욱 (계약 담당)",
+   "f": {
+    "org": "(재)부산디자인진흥원",
+    "no": "R26TE20267382",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-23 ~ 금차 26일, 총차 26일",
+    "winner": "비앤드디자인",
+    "win_amt": 8624000,
+    "person": "(재)부산디자인진흥원 정훤욱",
+    "tel": "051-790-1025",
+    "close": "2026-11-23"
+   },
    "vat": 8624000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1334,6 +2112,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02451809&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "국립부산과학관 · 주식회사 모든전시 · 20,490,000원 · 수의계약\n계약 국립부산과학관 국립부산과학관 경영지원실 이동규 (계약 담당)",
+   "f": {
+    "org": "국립부산과학관",
+    "no": "R26TE20330424",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-24 ~ 금차 28일, 총차 28일",
+    "winner": "주식회사 모든전시",
+    "win_amt": 20490000,
+    "person": "국립부산과학관 이동규",
+    "tel": "051-750-2465",
+    "close": "2026-11-24"
+   },
    "vat": 20490000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1347,6 +2137,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02468243&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "재단법인부산남구문화재단 · 주식회사 마이웍스 · 5,800,000원 · 수의계약\n계약 재단법인부산남구문화재단 기획경영팀 우혜리 (계약 담당)",
+   "f": {
+    "org": "재단법인부산남구문화재단",
+    "no": "R26TE20261556",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-25 ~ 금차 17일, 총차 17일",
+    "winner": "주식회사 마이웍스",
+    "win_amt": 5800000,
+    "person": "재단법인부산남구문화재단 우혜리",
+    "tel": "051-608-1524",
+    "close": "2026-11-25"
+   },
    "vat": 5800000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1360,6 +2162,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02500007&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산관광공사 · 동서문화기획 · 40,000,000원 · 수의계약\n계약 부산관광공사 경영지원팀 성혜지 (계약 담당)",
+   "f": {
+    "org": "부산관광공사",
+    "no": "R26TE20520317",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-13 ~ 금차 17일, 총차 17일",
+    "winner": "동서문화기획",
+    "win_amt": 40000000,
+    "person": "부산관광공사 성혜지",
+    "tel": "051-780-2163",
+    "close": "2026-11-13"
+   },
    "vat": 40000000.0,
    "fit": "장애인기업 후 가능",
    "hide": ""
@@ -1373,6 +2187,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02433743&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 동구 · 주식회사 스페이스팟 · 9,207,000원 · 수의계약\n계약 부산광역시 동구 재무과 남수현 (계약 담당)",
+   "f": {
+    "org": "부산광역시 동구",
+    "no": "R26TE19907550",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-16 ~ 금차 25일, 총차 25일",
+    "winner": "주식회사 스페이스팟",
+    "win_amt": 9207000,
+    "person": "부산광역시 동구 남수현",
+    "tel": "051-440-4144",
+    "close": "2026-11-16"
+   },
    "vat": 9207000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1386,6 +2212,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02431669&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 동래구 · 위필름 · 1,850,000원 · 수의계약\n계약 부산광역시 동래구 재무과 박륜지 (계약 담당)",
+   "f": {
+    "org": "부산광역시 동래구",
+    "no": "R26TE19907730",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-16 ~ 금차 30일, 총차 30일",
+    "winner": "위필름",
+    "win_amt": 1850000,
+    "person": "부산광역시 동래구 박륜지",
+    "tel": "***********",
+    "close": "2026-11-16"
+   },
    "vat": 1850000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1399,6 +2237,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02435925&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "재단법인부산테크노파크 · S．O．K management · 19,980,000원 · 수의계약\n계약 재단법인부산테크노파크 경영지원실 권지영 (계약 담당)",
+   "f": {
+    "org": "재단법인부산테크노파크",
+    "no": "R26TE20021372",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-17 ~ 금차 38일, 총차 38일",
+    "winner": "S．O．K management",
+    "win_amt": 19980000,
+    "person": "재단법인부산테크노파크 권지영",
+    "tel": "",
+    "close": "2026-11-17"
+   },
    "vat": 19980000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1412,6 +2262,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02437340&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산관광공사 · 더 마스터컴퍼니 · 239,827,500원 · 제한경쟁\n계약 부산관광공사 경영지원팀 한민기 (계약 담당)",
+   "f": {
+    "org": "부산관광공사",
+    "no": "R26BK01779010",
+    "method": "제한경쟁",
+    "kind": "기술용역",
+    "period": "2026-11-17 ~ 금차 25일, 총차 25일",
+    "winner": "더 마스터컴퍼니",
+    "win_amt": 239827500,
+    "person": "부산관광공사 한민기",
+    "tel": "051-780-2161",
+    "close": "2026-11-17"
+   },
    "vat": 239827500.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(23,983만)"
@@ -1425,6 +2287,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02411716&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 해운대구 · 놀다 · 7,275,000원 · 수의계약\n계약 부산광역시 해운대구 재무과 이승미 (계약 담당)",
+   "f": {
+    "org": "부산광역시 해운대구",
+    "no": "R26TE19941049",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-17 ~ 금차 27일, 총차 27일",
+    "winner": "놀다",
+    "win_amt": 7275000,
+    "person": "부산광역시 해운대구 이승미",
+    "tel": "051-749-4145",
+    "close": "2026-11-17"
+   },
    "vat": 7275000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1438,6 +2312,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02443636&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 강서구 · (주)디알 · 16,830,000원 · 수의계약\n계약 부산광역시 강서구 재무과 윤유림 (계약 담당)",
+   "f": {
+    "org": "부산광역시 강서구",
+    "no": "R26TE19981819",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-18 ~ 금차 40일, 총차 40일",
+    "winner": "(주)디알",
+    "win_amt": 16830000,
+    "person": "부산광역시 강서구 윤유림",
+    "tel": "051-970-4144",
+    "close": "2026-11-18"
+   },
    "vat": 16830000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1451,6 +2337,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02425505&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산광역시 동구 · 주식회사 디케이부산경남센터 · 2,046,000원 · 수의계약\n계약 부산광역시 동구 재무과 남수현 (계약 담당)",
+   "f": {
+    "org": "부산광역시 동구",
+    "no": "R26TE19869776",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-13 ~ 금차 29일, 총차 29일",
+    "winner": "주식회사 디케이부산경남센터",
+    "win_amt": 2046000,
+    "person": "부산광역시 동구 남수현",
+    "tel": "051-440-4144",
+    "close": "2026-11-13"
+   },
    "vat": 2046000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1464,6 +2362,18 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02419717&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
    "memo": "(재)부산디자인진흥원 · 로그필름웍스 · 19,500,000원 · 수의계약\n계약 (재)부산디자인진흥원 경영지원팀 정훤욱 (계약 담당)",
+   "f": {
+    "org": "(재)부산디자인진흥원",
+    "no": "R26TE19875008",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-11-12 ~ 금차 79일, 총차 79일",
+    "winner": "로그필름웍스",
+    "win_amt": 19500000,
+    "person": "(재)부산디자인진흥원 정훤욱",
+    "tel": "051-790-1025",
+    "close": "2026-11-12"
+   },
    "vat": 19500000.0,
    "fit": "지금 가능",
    "hide": ""
@@ -1477,9 +2387,409 @@
    "src": "나라장터 계약",
    "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02430910&ctrtChgOrd=00&prcmBsneSeCd=조070002&srchName=ctrtCrst&openUrl=Y",
    "memo": "부산도시공사 · 주식회사 비주얼센터 · 265,000,000원 · 제한경쟁\n계약 조달청 부산지방조달청 경영관리과 임명근 (계약 담당)",
+   "f": {
+    "org": "부산도시공사",
+    "no": "R26BK01742980",
+    "method": "제한경쟁",
+    "kind": "일반용역",
+    "period": "2026-11-16 ~ 2027/09/30",
+    "winner": "주식회사 비주얼센터",
+    "win_amt": 265000000,
+    "person": "조달청 부산지방조달청 임명근",
+    "tel": "070-4056-6578",
+    "close": "2026-11-16"
+   },
    "vat": 265000000.0,
    "fit": "",
    "hide": "1인 수의 범위 초과(26,500만)"
+  },
+  "g2b:R26BK01891296-000": {
+   "id": "g2b:R26BK01891296-000",
+   "title": "2027 김해FC2008 영상콘텐츠 제작 용역  입찰 공고",
+   "date": "2026-12-24",
+   "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01891296&bidPbancOrd=000",
+   "deadline": true,
+   "src": "나라장터",
+   "f": {
+    "org": "재단법인 김해에프씨",
+    "no": "R26BK01891296",
+    "method": "일반경쟁",
+    "kind": "일반용역",
+    "base": 40000000.0,
+    "rate": "",
+    "close": "",
+    "person": "유영근",
+    "tel": "070-4112-5518",
+    "region": ""
+   },
+   "memo": "재단법인 김해에프씨 · 추정 3,636만 · 일반경쟁 · 장애인기업 1인 견적 구간\n개찰 2026-12-24 17:00:00 · 참가자격(지역·직접생산)은 원문 확인",
+   "vat": 39996000.0,
+   "fit": "장애인기업 후 가능",
+   "hide": "부산 외 기관(재단법인 김해에프씨)"
+  },
+  "g2bc:R26TE20712270": {
+   "id": "g2bc:R26TE20712270",
+   "title": "[계약] 부산관광 스타기업 BI 개발 및 홍보물 디자인 용역",
+   "date": "2026-12-02",
+   "deadline": false,
+   "status": "완료",
+   "src": "나라장터 계약",
+   "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02500759&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
+   "memo": "부산관광공사 · 빅터디자인스튜디오 · 20,900,000원 · 수의계약\n계약 부산관광공사 경영지원팀 성혜지 (계약 담당)",
+   "f": {
+    "org": "부산관광공사",
+    "no": "R26TE20712270",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-02 ~ 금차 14일, 총차 14일",
+    "winner": "빅터디자인스튜디오",
+    "win_amt": 20900000,
+    "person": "부산관광공사 성혜지",
+    "tel": "051-780-2163",
+    "close": "2026-12-02"
+   },
+   "vat": 20900000.0,
+   "fit": "지금 가능",
+   "hide": ""
+  },
+  "momo:2026120832085-0": {
+   "id": "momo:2026120832085-0",
+   "title": "2027년 창원시 블로그·소셜미디어 콘텐츠 제작 및 운영관리 용역",
+   "date": "2026-12-22",
+   "deadline": true,
+   "src": "모모365",
+   "link": "https://www.momo365.net/BidInfo?cd=free&ViewType=detail&iBidCode=2026120832085-0",
+   "memo": "경남 · 추정 10,881만 · 경쟁입찰\n게시 2026-12-08 · 참가자격은 원문 확인",
+   "vat": 119691000.00000001,
+   "fit": "",
+   "hide": "지역제한(경남)"
+  },
+  "g2bc:R26TE20719469": {
+   "id": "g2bc:R26TE20719469",
+   "title": "[계약] 2026 부산 유니크베뉴 홍보영상 제작",
+   "date": "2026-12-04",
+   "deadline": false,
+   "status": "완료",
+   "src": "나라장터 계약",
+   "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02511620&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
+   "memo": "부산관광공사 · 369픽쳐스 · 48,000,000원 · 수의계약\n계약 부산관광공사 경영지원팀 성혜지 (계약 담당)",
+   "f": {
+    "org": "부산관광공사",
+    "no": "R26TE20719469",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-04 ~ 금차 11일, 총차 11일",
+    "winner": "369픽쳐스",
+    "win_amt": 48000000,
+    "person": "부산관광공사 성혜지",
+    "tel": "051-780-2163",
+    "close": "2026-12-04"
+   },
+   "vat": 48000000.0,
+   "fit": "장애인기업 후 가능",
+   "hide": ""
+  },
+  "g2b:R26BK01891666-000": {
+   "id": "g2b:R26BK01891666-000",
+   "title": "2027~2028년도 온라인교육 위탁운영 ",
+   "date": "2026-12-24",
+   "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01891666&bidPbancOrd=000",
+   "deadline": true,
+   "src": "나라장터",
+   "f": {
+    "org": "한국에너지공단",
+    "no": "R26BK01891666",
+    "method": "일반경쟁",
+    "kind": "일반용역",
+    "base": 1205654640.0,
+    "rate": "",
+    "close": "2026-12-24 10:00:00",
+    "person": "김태헌",
+    "tel": "051-330-6547",
+    "region": ""
+   },
+   "memo": "한국에너지공단 · 추정 108,800만 · 일반경쟁 · 경쟁입찰\n개찰 2026-12-24 11:00:00 · 참가자격(지역·직접생산)은 원문 확인",
+   "vat": 1196800000.0,
+   "fit": "",
+   "hide": "부산 외 기관(한국에너지공단)"
+  },
+  "g2b:R26BK01892785-000": {
+   "id": "g2b:R26BK01892785-000",
+   "title": "2027년 사천시 SNS채널 운영 용역",
+   "date": "2026-12-15",
+   "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892785&bidPbancOrd=000",
+   "deadline": true,
+   "src": "나라장터",
+   "f": {
+    "org": "경상남도 사천시",
+    "no": "R26BK01892785",
+    "method": "수의계약",
+    "kind": "일반용역",
+    "base": 60000000.0,
+    "rate": "88",
+    "close": "2026-12-15 12:00:00",
+    "person": "공지민",
+    "tel": "055-831-2923",
+    "region": ""
+   },
+   "memo": "경상남도 사천시 · 추정 5,455만 · 수의계약 · 1억 이하 견적 경쟁\n개찰 2026-12-15 13:00:00 · 참가자격(지역·직접생산)은 원문 확인",
+   "vat": 60005000.00000001,
+   "fit": "",
+   "hide": "부산 외 기관(경상남도 사천시)"
+  },
+  "g2b:R26BK01891734-000": {
+   "id": "g2b:R26BK01891734-000",
+   "title": "부산공유대학 첨단원자력시스템 MD과정 이러닝 콘텐츠 개발",
+   "date": "2026-12-21",
+   "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01891734&bidPbancOrd=000",
+   "deadline": true,
+   "src": "나라장터",
+   "f": {
+    "org": "국립창원대학교",
+    "no": "R26BK01891734",
+    "method": "제한경쟁",
+    "kind": "일반용역",
+    "base": 240000000.0,
+    "rate": "",
+    "close": "2026-12-21 10:00:00",
+    "person": "김성민",
+    "tel": "055-213-4506",
+    "region": ""
+   },
+   "memo": "국립창원대학교 · 추정 21,818만 · 제한경쟁 · 경쟁입찰\n개찰 2026-12-21 11:00:00 · 참가자격(지역·직접생산)은 원문 확인",
+   "vat": 239998000.00000003,
+   "fit": "",
+   "hide": "부산 외 기관(국립창원대학교)"
+  },
+  "g2b:R26BK01892672-000": {
+   "id": "g2b:R26BK01892672-000",
+   "title": "2027년 창원시 공식 유튜브 채널 추천창원 콘텐츠 제작 및 운영 용역",
+   "date": "2026-12-23",
+   "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01892672&bidPbancOrd=000",
+   "deadline": true,
+   "src": "나라장터",
+   "f": {
+    "org": "경상남도 창원시",
+    "no": "R26BK01892672",
+    "method": "제한경쟁",
+    "kind": "일반용역",
+    "base": 231947170.0,
+    "rate": "",
+    "close": "2026-12-23 10:00:00",
+    "person": "심진우",
+    "tel": "070-4056-6744",
+    "region": ""
+   },
+   "memo": "경상남도 창원시 · 추정 20,881만 · 제한경쟁 · 경쟁입찰\n개찰 2026-12-23 11:00:00 · 참가자격(지역·직접생산)은 원문 확인",
+   "vat": 229691000.00000003,
+   "fit": "",
+   "hide": "부산 외 기관(경상남도 창원시)"
+  },
+  "biz:PBLN_000000000128327": {
+   "id": "biz:PBLN_000000000128327",
+   "title": "[지원] [울산] 2026년 첨단이차전지 특화단지 전주기 생태계 구축 사업 인터배터리 공동홍보관 참여기업 모집 공고",
+   "date": "2026-12-24",
+   "deadline": true,
+   "src": "기업마당",
+   "link": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=PBLN_000000000128327",
+   "memo": "내수 · 울산광역시 · 울산테크노파크\n신청기간 2026-12-09 ~ 2026-12-24",
+   "vat": 0,
+   "fit": "",
+   "hide": "울산·경남 기업 대상"
+  },
+  "g2bc:R26TE20779133": {
+   "id": "g2bc:R26TE20779133",
+   "title": "[계약] 2026년 동구 사회적경제기업 홍보물 제작 용역",
+   "date": "2026-12-10",
+   "deadline": false,
+   "status": "완료",
+   "src": "나라장터 계약",
+   "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02433743&ctrtChgOrd=01&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
+   "memo": "부산광역시 동구 · 주식회사 스페이스팟 · 9,207,000원 · 수의계약\n계약 부산광역시 동구 재무과 남수현 (계약 담당)",
+   "f": {
+    "org": "부산광역시 동구",
+    "no": "R26TE20779133",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-10 ~ 금차 25일, 총차 25일",
+    "winner": "주식회사 스페이스팟",
+    "win_amt": 9207000,
+    "person": "부산광역시 동구 남수현",
+    "tel": "051-440-4144",
+    "close": "2026-12-10"
+   },
+   "vat": 9207000.0,
+   "fit": "지금 가능",
+   "hide": ""
+  },
+  "g2bc:R26TE20783077": {
+   "id": "g2bc:R26TE20783077",
+   "title": "[계약] 2026 부산형 앵커 대학생 AI 홍보 콘텐츠 공모전 운영 대행 용역",
+   "date": "2026-12-10",
+   "deadline": false,
+   "status": "완료",
+   "src": "나라장터 계약",
+   "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02536026&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
+   "memo": "재단법인부산과학기술고등교육진흥원 · 주식회사 써머트리 · 20,000,000원 · 수의계약\n계약 재단법인부산과학기술고등교육진흥원 경영지원실 정세화 (계약 담당)",
+   "f": {
+    "org": "재단법인부산과학기술고등교육진흥원",
+    "no": "R26TE20783077",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-10 ~ 금차 64일, 총차 64일",
+    "winner": "주식회사 써머트리",
+    "win_amt": 20000000,
+    "person": "재단법인부산과학기술고등교육진흥원 정세화",
+    "tel": "051-795-5134",
+    "close": "2026-12-10"
+   },
+   "vat": 20000000.0,
+   "fit": "지금 가능",
+   "hide": ""
+  },
+  "g2bc:R26TE20765530": {
+   "id": "g2bc:R26TE20765530",
+   "title": "[계약] 2026년 권역외상센터 전광판 홍보",
+   "date": "2026-12-10",
+   "deadline": false,
+   "status": "완료",
+   "src": "나라장터 계약",
+   "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02497040&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
+   "memo": "부산대학교병원 · 주식회사 애드클래스 · 10,656,800원 · 수의계약\n계약 부산대학교병원 물류관리팀 박다영 (계약 담당)",
+   "f": {
+    "org": "부산대학교병원",
+    "no": "R26TE20765530",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-10 ~ 금차 22일, 총차 22일",
+    "winner": "주식회사 애드클래스",
+    "win_amt": 10656800,
+    "person": "부산대학교병원 박다영",
+    "tel": "051-240-7479",
+    "close": "2026-12-10"
+   },
+   "vat": 10656800.0,
+   "fit": "지금 가능",
+   "hide": ""
+  },
+  "busan:202600216789": {
+   "id": "busan:202600216789",
+   "title": "[계약] 지휘훈련시스템 훈련실 음향·영상 연계설비 수선 및 정비 계약 요청",
+   "date": "2026-12-01",
+   "deadline": false,
+   "status": "완료",
+   "src": "부산시 수의계약",
+   "link": "https://www.busan.go.kr/depart/abpcontract/view?schCtrtacctbookmngno=202600216789&curPage=1&schCtrtkindcd=2&schKeywordB=%EC%98%81%EC%83%81",
+   "memo": "소방학교 · (주)더블유이아이씨 · 6,149,000원 · 수의1인견적\n이 부서·업체가 영업 참고 대상",
+   "f": {
+    "org": "소방학교",
+    "winner": "(주)더블유이아이씨",
+    "win_amt": 6149000.0,
+    "method": "수의1인견적",
+    "close": "2026-12-01"
+   },
+   "vat": 6149000.0,
+   "fit": "지금 가능",
+   "hide": ""
+  },
+  "g2bc:R26TE20823935": {
+   "id": "g2bc:R26TE20823935",
+   "title": "[계약] 자갈치 백년시장 통합 브랜드 개발 및 브랜드 홍보 용역",
+   "date": "2026-12-11",
+   "deadline": false,
+   "status": "완료",
+   "src": "나라장터 계약",
+   "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02406867&ctrtChgOrd=01&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
+   "memo": "(재)부산디자인진흥원 · 돋음 · 87,615,000원 · 제한경쟁\n계약 (재)부산디자인진흥원 경영지원팀 정훤욱 (계약 담당)",
+   "f": {
+    "org": "(재)부산디자인진흥원",
+    "no": "R26BK01757353",
+    "method": "제한경쟁",
+    "kind": "기술용역",
+    "period": "2026-12-11 ~ 금차 38일, 총차 38일",
+    "winner": "돋음",
+    "win_amt": 87615000,
+    "person": "(재)부산디자인진흥원 정훤욱",
+    "tel": "051-790-1025",
+    "close": "2026-12-11"
+   },
+   "vat": 87615000.0,
+   "fit": "",
+   "hide": "1인 수의 범위 초과(8,762만)"
+  },
+  "g2b:R26BK01891734-001": {
+   "id": "g2b:R26BK01891734-001",
+   "title": "부산공유대학 첨단원자력시스템 MD과정 이러닝 콘텐츠 개발",
+   "date": "2026-12-21",
+   "link": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01891734&bidPbancOrd=001",
+   "deadline": true,
+   "src": "나라장터",
+   "f": {
+    "org": "국립창원대학교",
+    "no": "R26BK01891734",
+    "method": "제한경쟁",
+    "kind": "일반용역",
+    "base": 240000000.0,
+    "rate": "",
+    "close": "2026-12-21 10:00:00",
+    "person": "김성민",
+    "tel": "055-213-4506",
+    "region": ""
+   },
+   "memo": "국립창원대학교 · 추정 21,818만 · 제한경쟁 · 경쟁입찰\n개찰 2026-12-21 11:00:00 · 참가자격(지역·직접생산)은 원문 확인",
+   "vat": 239998000.00000003,
+   "fit": "",
+   "hide": "부산 외 기관(국립창원대학교)"
+  },
+  "g2bc:R26TE20825626": {
+   "id": "g2bc:R26TE20825626",
+   "title": "[계약] 동일계 취업 및 진학 강화 과정 프로그램 산림조경게열 홍보 영상 제작",
+   "date": "2026-12-10",
+   "deadline": false,
+   "status": "완료",
+   "src": "나라장터 계약",
+   "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02535786&ctrtChgOrd=00&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
+   "memo": "부산광역시교육청 동래원예고등학교 · 주식회사 한국취업센터 · 1,600,000원 · 수의계약\n계약 부산광역시교육청 동래원예고등학교 행정실 황태연 (계약 담당)",
+   "f": {
+    "org": "부산광역시교육청 동래원예고등학교",
+    "no": "R26TE20825626",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-10 ~ 금차 16일, 총차 16일",
+    "winner": "주식회사 한국취업센터",
+    "win_amt": 1600000,
+    "person": "부산광역시교육청 동래원예고등학교 황태연",
+    "tel": "051-320-7805",
+    "close": "2026-12-10"
+   },
+   "vat": 1600000.0,
+   "fit": "지금 가능",
+   "hide": ""
+  },
+  "g2bc:R26TE20826109": {
+   "id": "g2bc:R26TE20826109",
+   "title": "[계약] [수영로컬콘텐츠]2026 수영 로컬 콘텐츠 개발(경진대회) 운영 용역",
+   "date": "2026-12-11",
+   "deadline": false,
+   "status": "완료",
+   "src": "나라장터 계약",
+   "link": "https://www.g2b.go.kr/link/FIUA027_01/single/?ctrtNo=R26TA02209190&ctrtChgOrd=01&prcmBsneSeCd=조070003&srchName=ctrtCrst&openUrl=Y",
+   "memo": "부산광역시 수영구 · 레이즈지엘에스 (주) · 20,460,000원 · 수의계약\n계약 부산광역시 수영구 재무과 양나현 (계약 담당)",
+   "f": {
+    "org": "부산광역시 수영구",
+    "no": "R26TE20826109",
+    "method": "수의계약",
+    "kind": "기술용역",
+    "period": "2026-12-11 ~ 금차 82일, 총차 82일",
+    "winner": "레이즈지엘에스 (주)",
+    "win_amt": 20460000,
+    "person": "부산광역시 수영구 양나현",
+    "tel": "",
+    "close": "2026-12-11"
+   },
+   "vat": 20460000.0,
+   "fit": "지금 가능",
+   "hide": ""
   }
  }
 }

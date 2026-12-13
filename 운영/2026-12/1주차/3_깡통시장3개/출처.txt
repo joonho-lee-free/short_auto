@@ -1,1 +1,9 @@
-사진: 한국관광공사 관광사진갤러리 (촬영 부산관광공사) · 공공누리 제1유형
+사진: 한국관광공사 관광사진갤러리 (TourAPI PhotoGalleryService) · 공공누리 제1유형으로 표기 (모두 부산관광공사 촬영, '공모전' 사진 아님)
+씬1 깡통시장 어묵 좌판        galContentId 2928035  부평시장(깡통시장)  https://tong.visitkorea.or.kr/cms2/website/35/2928035.jpg
+씬3 유부주머니               galContentId 2927830  부평시장(깡통시장) · 키워드 유부주머니  https://tong.visitkorea.or.kr/cms2/website/30/2927830.jpg
+씬4 어묵(오뎅)               galContentId 2927878  부산 중구  https://tong.visitkorea.or.kr/cms2/website/78/2927878.jpg
+씬6 비빔당면                 galContentId 2927909  부산 중구  https://tong.visitkorea.or.kr/cms2/website/09/2927909.jpg
+씬7 시장 좌판(밤)             galContentId 2927895  부평시장(깡통시장)  https://tong.visitkorea.or.kr/cms2/website/95/2927895.jpg
+지도(씬2·5): Esri World Imagery (Esri, Maxar, Earthstar Geographics) — 화면 오른쪽 아래 표기
+장소 정보: 한국관광공사 TourAPI KorService2 detailCommon2/detailIntro2 (2026-12-11 조회) — 부평깡통시장 1878218, 국제시장 먹자골목 1018702
+힉스필드: 사용 안 함 (0 크레딧)

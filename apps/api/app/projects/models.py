@@ -37,7 +37,8 @@ class Project(BaseModel):
     project_title: str
     display_name: str
     kind: ProjectKind = "auto"
-    campaign_id: Optional[str] = None  # 🛍️ 쇼츠: 연결된 쇼핑 캠페인 (shopping_link.json)
+    campaign_id: Optional[str] = None
+    channel: Optional[str] = None  # 📺 채널 프리셋 (assets/channels/<채널>/preset 을 만들 때 복사)  # 🛍️ 쇼츠: 연결된 쇼핑 캠페인 (shopping_link.json)
     created_at: str
     updated_at: str
     current_step: StepName = "Reference"

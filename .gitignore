@@ -55,3 +55,5 @@ meta_page_tokens.json
 # 유튜브 업로드 OAuth (클라이언트·채널 토큰): git 제외
 youtube_client_secret.json
 youtube_token_*.json
+tools/map_route/tiles/
+comment_bot_state.json

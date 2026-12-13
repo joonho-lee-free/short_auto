@@ -5,7 +5,7 @@ import {
 
 /** 🏷️ 모션 카드: place = 📍장소(이름+주소) · person = 👤인물(이름+직함) · slogan = 큰 강조 문구 */
 export interface MotionCard {
-  type: "place" | "person" | "slogan";
+  type: "place" | "person" | "slogan" | "quote";
   title: string;
   sub?: string;
   t0: number; // 초
@@ -91,7 +91,31 @@ const SloganCard: React.FC<{ c: MotionCard; len: number }> = ({ c, len }) => {
   );
 };
 
-const CARD = { place: PlaceCard, person: PersonCard, slogan: SloganCard };
+/** 📖 책 속 한 문장: 종이 카드 위 문장이 천천히 떠오르고, 아래 작은 출처 */
+const QuoteCard: React.FC<{ c: MotionCard; len: number }> = ({ c, len }) => {
+  const { frame, fps, enter, exit } = useInOut(len);
+  const words = c.title.split(" ");
+  const src = interpolate(frame, [words.length * 4 + 6, words.length * 4 + 20], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", opacity: exit, fontFamily: FONT, paddingBottom: 120 }}>
+      <div style={{
+        width: "84%", background: "rgba(250,243,230,.94)", borderRadius: 18, padding: "56px 56px 44px", boxShadow: "0 18px 50px rgba(0,0,0,.45)",
+        transform: `translateY(${(1 - enter) * 60}px) scale(${0.94 + 0.06 * enter})`, opacity: enter,
+      }}>
+        <div style={{ fontSize: 120, lineHeight: 0.6, color: "#c8a46a", fontFamily: "Georgia, serif" }}>“</div>
+        <div style={{ fontSize: 66, fontWeight: 800, color: "#2b2118", lineHeight: 1.42, letterSpacing: -2, wordBreak: "keep-all" }}>
+          {words.map((w, i) => {
+            const s = interpolate(frame, [i * 4, i * 4 + 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+            return <span key={i} style={{ opacity: s, display: "inline-block", transform: `translateY(${(1 - s) * 18}px)`, marginRight: 16 }}>{w}</span>;
+          })}
+        </div>
+        {c.sub ? <div style={{ fontSize: 36, fontWeight: 600, color: "#8a7560", marginTop: 26, textAlign: "right", opacity: src }}>— {c.sub}</div> : null}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const CARD = { place: PlaceCard, person: PersonCard, slogan: SloganCard, quote: QuoteCard };
 
 /** 합친 영상(소리 포함) 위에 모션 카드만 얹는 컴포지션 */
 export const CardsOverlay: React.FC<CardsOverlayProps> = ({ videoSrc, cards, fontFaces = [] }) => {
@@ -113,7 +137,7 @@ export const CardsOverlay: React.FC<CardsOverlayProps> = ({ videoSrc, cards, fon
       {cards.map((c, i) => {
         const Comp = CARD[c.type];
         const from = Math.round((c.t0 + 0.15) * fps);
-        const len = Math.max(fps, Math.round(Math.min(c.t1 - c.t0 - 0.15, 3.5) * fps));
+        const len = Math.max(fps, Math.round(Math.min(c.t1 - c.t0 - 0.15, c.type === "quote" ? 9 : 3.5) * fps));
         return Comp ? <Sequence key={i} from={from} durationInFrames={len}><Comp c={c} len={len} /></Sequence> : null;
       })}
     </AbsoluteFill>

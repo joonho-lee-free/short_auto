@@ -23,6 +23,19 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         ops.mkdir(exist_ok=True)
         store.write_text(json.dumps(d, ensure_ascii=False, indent=1), "utf-8")
 
+    def channel_of(folder: str, default: str = "부산아입니꺼") -> str:
+        """📺 콘텐츠 채널: 쇼츠오토 프로젝트 finish.json/project.json 의 channel (없으면 부산아입니꺼). 폴더 이름과 상관없음."""
+        key = Path(folder).name.split("_", 1)[-1]
+        cands = [d for d in outputs.glob(f"*_{key}") if (d / "project.json").is_file()]
+        if cands:
+            d = max(cands, key=lambda x: x.stat().st_mtime)
+            for fn in ("finish.json", "project.json"):
+                try:
+                    ch = json.loads((d / fn).read_text("utf-8")).get("channel")
+                    if ch: return str(ch)
+                except Exception: pass
+        return default
+
     def scan() -> dict:
         """기획.md 일정표(| 12/9 (수) | 제목 | 형식 | 폴더 |) + 폴더 안 파일로 콘텐츠 일정을 만든다."""
         out = {}
@@ -38,6 +51,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                             "status": auto, "memo": kind.strip(), "folder": f.relative_to(root).as_posix(), "auto": True,
                             "video": videos[0].relative_to(root).as_posix() if videos else ""}
                 out[iid]["credits"] = content_credits(out[iid]["folder"])
+                out[iid]["channel"] = channel_of(out[iid]["folder"], "마음서재" if "마음서재" in plan.name else "부산아입니꺼")  # 프로젝트 없으면 기획 파일 이름으로
                 pub = f / "발행.json"  # 🚀 플랫폼별 제목·설명·첫 댓글 초안 (대시보드 발행 칸에 미리 채움)
                 if pub.is_file():
                     try: out[iid]["pub"] = json.loads(pub.read_text("utf-8"))
@@ -134,7 +148,6 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         os.startfile(p)  # 서버 PC 화면에서 탐색기가 열림
         return {"ok": True}
 
-    @r.get("/progress")
     def content_credits(folder: str) -> str:  # 달력 제목 앞 빨간 숫자: 이 콘텐츠에 쓴 힉스필드 크레딧 (모르는 생성이 있으면 +?)
         from app.production.pricing import summarize_usage
         key = Path(folder).name.split("_", 1)[-1]
@@ -143,6 +156,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         s = summarize_usage(max(cands, key=lambda x: x.stat().st_mtime))
         return f"{s.total_credits:g}" + ("+?" if s.unknown_count else "")
 
+    @r.get("/progress")
     def progress(folder: str):
         """📊 제작 과정: 운영 폴더 이름(1_빛축제3곳 → 빛축제3곳)으로 쇼츠오토 프로젝트를 찾아 단계·씬별 결과를 보여 줌."""
         key = Path(folder).name.split("_", 1)[-1]
@@ -180,7 +194,12 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src)],
                                    capture_output=True, text=True).stdout.strip() or 0)
         tmp = dst.with_name("_final_tmp.mp4")
-        fc = (f"[0:v]scale=1080:1920,fps=24,format=yuv420p,setsar=1[a];[1:v]scale=1080:1920,fps=24,format=yuv420p,setsar=1[b];"
+        # 📐 본편 크기 그대로 (세로 1080x1920 · 가로 1920x1080). 세로 엔딩은 가로 본편에선 흐린 배경 위 가운데로
+        from app.production.guide_video import _probe
+        from app.production.placement import blur_fill_filter
+        w, h, _ = _probe(src)
+        w, h = (w, h) if w and h else (1080, 1920)
+        fc = (f"[0:v]scale={w}:{h},fps=24,format=yuv420p,setsar=1[a];[1:v]{blur_fill_filter(w, h)},fps=24[b];"
               f"[a][b]xfade=transition=fade:duration=0.25:offset={max(dur - 0.25, 0):.3f}[v];"
               f"[0:a]aresample=48000[x];[1:a]aresample=48000[y];[x][y]acrossfade=d=0.25[au]")
         p = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-i", str(end), "-filter_complex", fc,
@@ -247,7 +266,9 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
             folder = scan()[iid]["folder"]; pid = progress(folder)["project"]
             if not pid: raise RuntimeError("이 콘텐츠의 쇼츠오토 프로젝트를 못 찾았어요")
             urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:8010/api/projects/{urllib.parse.quote(pid)}/production/merge-all", b"", method="POST"), timeout=1800).read()
-            add_ending(outputs / pid / "scenes" / "all_scenes_merged.mp4", root / folder / "final.mp4")
+            merged = outputs / pid / "scenes" / "all_scenes_merged.mp4"
+            if channel_of(folder) == "부산아입니꺼": add_ending(merged, root / folder / "final.mp4")
+            else: shutil.copy2(merged, root / folder / "final.mp4")  # 마음서재 등: 채널 마무리(finish.json BGM 등)는 합치기에서 이미 들어감, 부산아입니꺼 엔딩 안 붙임
             return f"완성 영상을 새로 만들었어요 ({pid})"
         def edit(iid: str, memo: str) -> str:  # 수정 요청: 서버 PC의 Claude(명령줄)가 메모대로 고친 뒤 다시 합침
             exes = sorted(Path(os.environ.get("APPDATA", "")).glob("Claude/claude-code/*/*/claude.exe"), key=lambda p: p.stat().st_mtime)
@@ -294,15 +315,18 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 if gonggo_file.exists() and gonggo_file.stat().st_mtime != g_mtime:  # 새로 모은 공고를 클라우드로
                     m = gonggo_file.stat().st_mtime; call(cfg, "/gonggo", json.loads(gonggo_file.read_text("utf-8"))); g_mtime = m
                 if tick % 4 and not did_cmd: continue
-                from app.channels import maybe_collect  # 📊 채널 현황 (1시간마다)
+                from app.channels import maybe_collect  # 📊 채널 현황 (10분마다)
                 try: maybe_collect(root)
                 except Exception as e: print("채널 현황 실패:", e)
-                content, cards, mk, chf = scan(), ops / "영업" / "부서.json", ops / "영업" / "시장.json", ops / "채널.json"
+                from app.sns_daily import maybe_collect as sns_collect  # 📊 어제 SNS 결과 (07:30 이후 하루 한 번 → 08시 아침 요약)
+                try: sns_collect(root)
+                except Exception as e: print("어제 SNS 결과 실패:", e)
+                content, cards, mk, chf, sns = scan(), ops / "영업" / "부서.json", ops / "영업" / "시장.json", ops / "채널.json", ops / "sns_daily.json"
                 raw = json.dumps({"content": content, "progress": {v["folder"]: progress(v["folder"]) for v in content.values()},
                                   "cards": json.loads(cards.read_text("utf-8")) if cards.exists() else None,
                                   "markets": json.loads(mk.read_text("utf-8")) if mk.exists() else None,
                                   "channels": json.loads(chf.read_text("utf-8")) if chf.exists() else None,
-                                  "targets": pub_targets(), "higgsfield": hf_cached(root),
+                                  "targets": pub_targets(), "higgsfield": hf_cached(root), "sns_daily": json.loads(sns.read_text("utf-8")) if sns.exists() else None,
                                   "staff": json.loads((ops / "영업" / "직원.json").read_text("utf-8")) if (ops / "영업" / "직원.json").exists() else None}, ensure_ascii=False, sort_keys=True)
                 if raw != last: call(cfg, "", json.loads(raw)); last = raw
                 for iid, v in content.items():  # 완성 영상 미리보기: 바뀐 것만 클라우드 저장소로 바로 올림
@@ -311,7 +335,9 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                     up = call(cfg, "/upload", sig)
                     if up.get("url"):
                         urllib.request.urlopen(urllib.request.Request(up["url"], f.read_bytes(), {"Content-Type": "video/mp4"}, method="PUT"), timeout=600).read()
-                        call(cfg, "/uploaded", sig)
+                        try: dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)], capture_output=True, text=True).stdout.strip() or 0)
+                        except Exception: dur = 0
+                        call(cfg, "/uploaded", {**sig, "dur": round(dur, 1)})  # 길이는 카톡 알림용 (클라우드가 새 영상마다 한 번 알림)
             except Exception as e: print("클라우드 동기화 실패:", e)
     if "PYTEST_CURRENT_TEST" not in os.environ: threading.Thread(target=push_loop, daemon=True).start()
 
