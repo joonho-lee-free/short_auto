@@ -283,7 +283,7 @@ def check_all(path: Path, settings, transcription_client_factory=None, indexes: 
 # 마감
 # ---------------------------------------------------------------------------
 
-from app.core.media import ass_time as _ass_time  # noqa: E402
+from app.core.media import ass_head, run_ffmpeg, ass_time as _ass_time  # noqa: E402
 
 
 def _title_lines(text: str) -> list[str]:
@@ -319,14 +319,10 @@ def _callouts_ass(items: list[str], font: str, total: float) -> str:
 
     k = min(WIDTH, HEIGHT) / 1080.0
     size = round(104 * k * font_line_ratio(font, True))
-    head = [
-        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {WIDTH}", f"PlayResY: {HEIGHT}", "ScaledBorderAndShadow: yes", "WrapStyle: 2", "",
-        "[V4+ Styles]",
-        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        # 노란 굵은 글자 + 두꺼운 검정 테두리 (화면 중앙)
+    # 노란 굵은 글자 + 두꺼운 검정 테두리 (화면 중앙)
+    head = ass_head(WIDTH, HEIGHT, [
         f"Style: Pt,{font},{size},&H004DE1FF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,{round(9 * k)},{round(3 * k)},5,60,60,0,1",
-        "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-    ]
+    ])
     for text, (st, en) in zip(items, callout_times(len(items), total)):
         t = text.replace("{", "(").replace("}", ")")
         # 툭 튀어나오는 느낌: 120% → 100%
@@ -341,15 +337,11 @@ def _cta_ass(text: str, font: str, total: float, seconds: float, loop: bool = Fa
     k = min(WIDTH, HEIGHT) / 1080.0
     size = round(52 * k * font_line_ratio(font, True))
     start, end = cta_window(total, seconds, loop)
-    head = [
-        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {WIDTH}", f"PlayResY: {HEIGHT}", "ScaledBorderAndShadow: yes", "WrapStyle: 0", "",
-        "[V4+ Styles]",
-        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-        # BorderStyle 3 = 글자 뒤 상자 (빨간 상자 + 흰 글자)
+    # BorderStyle 3 = 글자 뒤 상자 (빨간 상자 + 흰 글자)
+    head = ass_head(WIDTH, HEIGHT, [
         f"Style: Cta,{font},{size},&H00FFFFFF,&H000000FF,&H002D2DE5,&H002D2DE5,-1,0,0,0,100,100,0,0,3,{round(14 * k)},0,5,90,90,0,1",
-        "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-        f"Dialogue: 2,{_ass_time(start)},{_ass_time(end)},Cta,,0,0,0,,{{\\fad(250,{200 if loop else 0})\\an5\\pos({WIDTH // 2},{int(HEIGHT * 0.66)})}}{text}",
-    ]
+    ], wrap_style=0)
+    head.append(f"Dialogue: 2,{_ass_time(start)},{_ass_time(end)},Cta,,0,0,0,,{{\\fad(250,{200 if loop else 0})\\an5\\pos({WIDTH // 2},{int(HEIGHT * 0.66)})}}{text}")
     return "\n".join(head)
 
 
@@ -446,7 +438,7 @@ def render_video(path: Path, video: dict, parts: list[Path], template: dict, inf
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
     try:
-        args = ["ffmpeg", "-y"]
+        args: list[str] = []
         filt: list[str] = []
         total = 0.0
         n_in = 0
@@ -489,8 +481,8 @@ def render_video(path: Path, video: dict, parts: list[Path], template: dict, inf
         args += ["-filter_complex", ";".join(filt), "-map", "[vout]", "-map", "[ac]",
                  "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
                  "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out_tmp.resolve())]
-        res = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(tmp))
-        if res.returncode != 0 or not out_tmp.exists():
+        res = run_ffmpeg(args, cwd=tmp, error="ffmpeg 마감 실패", tail=700)
+        if not out_tmp.exists():
             raise RuntimeError(f"ffmpeg 마감 실패: {res.stderr[-700:]}")
         for old in final_dir.glob(f"{idx:03d}_*.mp4"):
             old.unlink(missing_ok=True)

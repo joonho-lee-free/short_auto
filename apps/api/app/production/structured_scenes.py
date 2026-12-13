@@ -731,10 +731,7 @@ def _tts_write_path(project_dir: Path) -> Path:
     return tts_audio_write_path(project_dir)
 
 
-def _ffmpeg(args: list[str]) -> None:
-    res = subprocess.run(["ffmpeg", "-y", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if res.returncode != 0:
-        raise RuntimeError(f"ffmpeg 실패: {res.stderr[-800:]}")
+from app.core.media import run_ffmpeg as _ffmpeg  # noqa: E402
 
 
 def rebuild_audio_timeline(project_dir: Path) -> list[dict]:

@@ -19,3 +19,25 @@ def ass_time(t: float) -> str:
     """초 → ASS 자막 시각 (H:MM:SS.cc). 음수는 0 으로."""
     t = max(0.0, t)
     return f"{int(t // 3600)}:{int((t % 3600) // 60):02d}:{t % 60:05.2f}"
+
+
+ASS_STYLE_FORMAT = ("Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, "
+                    "StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding")
+
+
+def ass_head(width: int, height: int, styles: list[str] = (), wrap_style: int | None = 2) -> list[str]:
+    """ASS 파일 머리말 줄들 ([Script Info] + [V4+ Styles] + [Events] Format). wrap_style=None 이면 WrapStyle 줄 없음."""
+    info = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {width}", f"PlayResY: {height}", "ScaledBorderAndShadow: yes"]
+    if wrap_style is not None:
+        info.append(f"WrapStyle: {wrap_style}")
+    return [*info, "", "[V4+ Styles]", ASS_STYLE_FORMAT, *styles, "", "[Events]",
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
+
+
+def run_ffmpeg(args: list[str], cwd: Path | None = None, error: str = "ffmpeg 실패", tail: int = 800) -> subprocess.CompletedProcess:
+    """ffmpeg -y <args> 실행. 실패하면 RuntimeError("<error>: <stderr 끝부분>")."""
+    res = subprocess.run(["ffmpeg", "-y", *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                         cwd=str(cwd) if cwd else None)
+    if res.returncode != 0:
+        raise RuntimeError(f"{error}: {res.stderr[-tail:]}")
+    return res

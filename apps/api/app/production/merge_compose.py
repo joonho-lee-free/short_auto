@@ -413,7 +413,7 @@ def bottom_band_sig(project_dir: Path) -> str:
     return json.dumps(s["bottom_band"], sort_keys=True) if s["bottom_band"].get("enabled") else ""
 
 
-from app.core.media import ass_time as _ass_time  # noqa: E402
+from app.core.media import ass_head, run_ffmpeg, ass_time as _ass_time  # noqa: E402
 
 
 def title_ass(settings: dict, project_dir: Path, width: int, height: int, duration: float) -> str | None:
@@ -430,13 +430,9 @@ def title_ass(settings: dict, project_dir: Path, width: int, height: int, durati
     ratio = font_line_ratio(font, t["bold"])
     end = min(duration, t["seconds"]) if t["mode"] == "first" else duration
     fade = "{\\fad(200,350)}" if t.get("fade") else ""
-    head = [
-        "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {width}", f"PlayResY: {height}", "ScaledBorderAndShadow: yes", "WrapStyle: 2", "",
-        "[V4+ Styles]",
-        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+    head = ass_head(width, height, [
         f"Style: Title,{font},{round(lay[0]['px'] * ratio)},&H00FFFFFF,&H000000FF,{_ass_color(t['outline_color'])},&H80000000,{-1 if t['bold'] else 0},0,0,0,100,100,0,0,1,{round(t['outline'] * k, 1)},{round(2 * k, 1)},8,0,0,0,1",
-        "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-    ]
+    ])
     bl = t.get("blink") or {}
     for i, ln in enumerate(lay):
         text = ln["text"].replace("{", "(").replace("}", ")")
@@ -576,23 +572,14 @@ def apply_title_overlay(project_dir: Path, src: Path, dst: Path, duration: float
         if emphasis:
             style, lines = emphasis_ass_lines(emphasis, settings, project_dir, width, height)
             if not ass:
-                ass = "\n".join([
-                    "[Script Info]", "ScriptType: v4.00+", f"PlayResX: {width}", f"PlayResY: {height}", "ScaledBorderAndShadow: yes", "WrapStyle: 0", "",
-                    "[V4+ Styles]",
-                    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-                    "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-                ])
+                ass = "\n".join(ass_head(width, height, wrap_style=0))
             ass = ass.replace("\n\n[Events]", f"\n{style}\n\n[Events]", 1) + "\n" + "\n".join(lines)
         if ass:
             (tmp / "title.ass").write_text(ass, encoding="utf-8")
         vf = top_overlay_filter(settings, project_dir, width, height, duration, "title.ass" if ass else None, tmp)
-        res = subprocess.run(
-            ["ffmpeg", "-y", "-i", str(src.resolve()), "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-             "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(dst.resolve())],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(tmp),
-        )
-        if res.returncode != 0:
-            raise RuntimeError(f"대제목 넣기 실패: {res.stderr[-600:]}")
+        run_ffmpeg(["-i", str(src.resolve()), "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                    "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(dst.resolve())],
+                   cwd=tmp, error="대제목 넣기 실패", tail=600)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return True
@@ -655,12 +642,7 @@ def render_overlay_preview(project_dir: Path) -> Path:
             src = ["-ss", "0.5", "-i", str(bg.resolve())]
         else:
             src = ["-i", str(bg.resolve())]
-        res = subprocess.run(
-            ["ffmpeg", "-y", *src, "-vf", ",".join(chain), "-frames:v", "1", str(out.resolve())],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(tmp),
-        )
-        if res.returncode != 0:
-            raise RuntimeError(f"미리보기 실패: {res.stderr[-500:]}")
+        run_ffmpeg([*src, "-vf", ",".join(chain), "-frames:v", "1", str(out.resolve())], cwd=tmp, error="미리보기 실패", tail=500)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return out

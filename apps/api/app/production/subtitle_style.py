@@ -395,21 +395,11 @@ def ass_header(style: dict, width: int, height: int, name: str = "Sub") -> list[
     spacing = round(style.get("letter_spacing", 0) / 1000.0 * css_size, 2)
     if style.get("pos_x") is not None:
         alignment = 5  # 직접 지정 위치는 자막 가운데 기준 (\pos 로 찍음)
-    return [
-        "[Script Info]",
-        "ScriptType: v4.00+",
-        f"PlayResX: {width}",
-        f"PlayResY: {height}",
-        "ScaledBorderAndShadow: yes",
-        "WrapStyle: 2",
-        "",
-        "[V4+ Styles]",
-        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+    from app.core.media import ass_head
+
+    return ass_head(width, height, [
         f"Style: {name},{style['font']},{size},{primary},&H000000FF,{outline_colour},{back_colour},{bold},0,0,0,100,100,{spacing},0,{border_style},{outline},{shadow},{alignment},{margin_lr},{margin_lr},{margin_v},1",
-        "",
-        "[Events]",
-        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
-    ]
+    ])
 
 
 def has_custom_pos(style: dict) -> bool:
