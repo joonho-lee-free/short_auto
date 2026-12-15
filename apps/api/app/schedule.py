@@ -324,6 +324,9 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 from app.sns_daily import maybe_collect as sns_collect  # 📊 어제 SNS 결과 (07:30 이후 하루 한 번 → 08시 아침 요약)
                 try: sns_collect(root)
                 except Exception as e: print("어제 SNS 결과 실패:", e)
+                from app.sns_report import deliver  # 📊 차트 보고서 → 클라우드(대시보드·카톡 링크), 08시 넘으면 텔레그램 사진
+                try: deliver(root, lambda b: call(cfg, "/report", b))
+                except Exception as e: print("성과 보고서 보내기 실패:", e)
                 content, cards, mk, chf, sns = scan(), ops / "영업" / "부서.json", ops / "영업" / "시장.json", ops / "채널.json", ops / "sns_daily.json"
                 raw = json.dumps({"content": content, "progress": {v["folder"]: progress(v["folder"]) for v in content.values()},
                                   "cards": json.loads(cards.read_text("utf-8")) if cards.exists() else None,

@@ -191,6 +191,8 @@ def maybe_collect(root: Path) -> None:
     if _try(lambda: json.loads(f.read_text("utf-8"))["date"], "") != (now.date() - timedelta(days=1)).isoformat(): collect(root); _try(lambda: post_stats(root))  # 📊 달력 칸 숫자도 하루 한 번
     last = (now.date().replace(day=1) - timedelta(days=1)).strftime("%Y-%m")  # 📊 지난달 보고서가 없으면 한 번 (매달 1일)
     if not (root / "운영" / "성과리포트" / f"{last}.md").exists(): _try(lambda: monthly(root, last))
+    from app.sns_report import make  # 📊 차트 보고서: 어제 일간 · 월요일 주간 · 1일 월간 (없는 것만)
+    _try(lambda: make(root))
 
 
 if __name__ == "__main__":
