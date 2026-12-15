@@ -305,7 +305,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 for c in call(cfg, "/commands", {}):
                     try:
                         if c["action"] == "collect": refresh(); msg = gg_done()
-                        elif c["action"] == "stats": from app.sns_daily import post_stats; msg = f"게시물 {len(post_stats(root))}개 숫자 갱신"  # 📊 '조회 지금 확인'
+                        elif c["action"] == "stats": from app.sns_daily import post_stats; msg = f"오늘 올린 글 {post_stats(root, today=True)}개 숫자 갱신"  # 📊 '조회 지금 확인' = 오늘 글만
                         elif c["action"] == "edit": msg = edit(c["item"], c.get("memo", ""))
                         elif c["action"] == "publish": msg, link, posted = publish_item(c["item"], c.get("memo", ""))
                         else: msg = merge(c["item"])

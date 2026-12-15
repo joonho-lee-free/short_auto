@@ -140,15 +140,18 @@ def _chans(root: Path, s: datetime, u: datetime) -> list:
     return out
 
 
-def post_stats(root: Path, days: int = 35) -> dict:
-    """📊 대시보드 달력 칸 밑 숫자: 최근 days일 게시물 → {링크 끝 id: {v 조회, r 좋아요, c 댓글}} → 운영/sns_posts.json (push_loop가 클라우드로)."""
-    u = datetime.now(KST); out = {}
-    for _, _, get in _chans(root, u - timedelta(days=days), u):
+def post_stats(root: Path, days: int = 35, today: bool = False) -> int:
+    """📊 대시보드 달력 칸 밑 숫자: 최근 days일 게시물 → {링크 끝 id: {v 조회, r 좋아요, c 댓글}} → 운영/sns_posts.json (push_loop가 클라우드로). 글 수를 돌려줌.
+    today=True ('조회 지금 확인' 버튼): 오늘 올린 글만 가져와 기존 숫자에 합침 → 빠름. 그 전 글은 아침 35일 수집 값 그대로 (2026-12-15 대표)."""
+    u, f, n = datetime.now(KST), root / "운영" / "sns_posts.json", 0
+    out = _try(lambda: json.loads(f.read_text("utf-8"))["map"], {}) if today else {}
+    for _, _, get in _chans(root, u.replace(hour=0, minute=0, second=0, microsecond=0) if today else u - timedelta(days=days), u):
         for x in _try(get, []):
+            n += 1
             for k in [x["url"].rstrip("/").rsplit("/", 1)[-1], *x.get("ids", [])]:
                 if k: out[k] = {"v": x["views"], "r": x["reactions"], "c": x["comments"]}
-    (root / "운영" / "sns_posts.json").write_text(json.dumps({"updated": u.isoformat(timespec="minutes"), "map": out}, ensure_ascii=False), "utf-8")
-    return out
+    f.write_text(json.dumps({"updated": u.isoformat(timespec="minutes"), "map": out}, ensure_ascii=False), "utf-8")
+    return n
 
 
 def monthly(root: Path, month: str) -> Path:
