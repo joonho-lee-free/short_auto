@@ -8,6 +8,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from app.production.case_template import TEMPLATES, init_spec
 from app.projects.models import PROJECT_KINDS, Project, StepName, StepState, default_step_statuses, utc_now_iso
 
 SHOP_LINK_FILENAME = "shopping_link.json"  # 쇼핑 쇼츠에서 넘어온 프로젝트 표시 (분류 정보가 없던 예전 프로젝트 구분용)
@@ -137,7 +138,7 @@ def list_channel_presets() -> list[str]:
     return sorted(p.parent.name for p in CHANNELS_DIR.glob("*/preset") if p.is_dir())
 
 
-def create_project(outputs_dir: Path, project_title: str, now: str, kind: str = "auto", channel: str = "") -> Project:
+def create_project(outputs_dir: Path, project_title: str, now: str, kind: str = "auto", channel: str = "", case_template: str = "") -> Project:
     ts = _validate_timestamp(now)
     # 같은 분(YYMMDD_HHMM)에 만든 프로젝트가 이미 있으면 다음 분으로 (라우터가 다시 시도)
     if outputs_dir.exists() and any(
@@ -155,8 +156,13 @@ def create_project(outputs_dir: Path, project_title: str, now: str, kind: str = 
         updated_at=timestamp,
         step_statuses=default_step_statuses(),
         channel=channel if channel in list_channel_presets() else None,
+        settings_snapshot={"case_template": case_template} if case_template else {},
     )
+    if case_template and not (case_template.isidentifier() and (TEMPLATES / f"{case_template}.json").is_file()):
+        raise ValueError(f"없는 템플릿이에요: {case_template}")
     _write_project(outputs_dir, project, create_missing=True)
+    if case_template:  # 🧩 제작사례 템플릿으로 시작: case/spec.json + case/src/ 준비
+        init_spec(_project_path(outputs_dir, project_id), case_template)
     if project.channel:  # 채널 편집 기본틀(제작·합치기 설정, finish.json)을 그대로 복사 → 누가 만들어도 같은 결과
         for f in (CHANNELS_DIR / project.channel / "preset").iterdir():
             shutil.copy2(f, _project_path(outputs_dir, project_id) / f.name)

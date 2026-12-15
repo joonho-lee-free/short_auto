@@ -5,7 +5,7 @@ import {
 
 /** 🏷️ 모션 카드: place = 📍장소(이름+주소) · person = 👤인물(이름+직함) · slogan = 큰 강조 문구 */
 export interface MotionCard {
-  type: "place" | "person" | "slogan" | "quote";
+  type: "place" | "person" | "slogan" | "quote" | "rank";
   title: string;
   sub?: string;
   t0: number; // 초
@@ -115,11 +115,41 @@ const QuoteCard: React.FC<{ c: MotionCard; len: number }> = ({ c, len }) => {
   );
 };
 
+/** 🏆 순위판: 영상 처음부터 왼쪽에 1~N 칸, 순위 카드 씬이 시작될 때 그 칸에 이름이 톡 (가장 최근 이름은 노란색) */
+const RANK_COLOR = ["#ffd54a", "#e6e6e6", "#e0a060"];
+const RankBoard: React.FC<{ ranks: MotionCard[] }> = ({ ranks }) => {
+  const frame = useCurrentFrame();
+  const { fps, height } = useVideoConfig();
+  const k = height / 1920;
+  const at = (c: MotionCard) => Math.round(c.t0 * fps);
+  const rankOf = (c: MotionCard) => Math.min(10, Math.max(1, parseInt(c.sub || "", 10) || 1));
+  const n = Math.max(5, ...ranks.map(rankOf));
+  const shown = ranks.filter((c) => frame >= at(c));
+  const latest = shown.length ? shown.reduce((a, b) => (at(b) > at(a) ? b : a)) : null;
+  return (
+    <div style={{ position: "absolute", left: 46 * k, top: "61%", fontFamily: FONT }}>
+      {Array.from({ length: n }, (_, i) => {
+        const c = shown.filter((x) => rankOf(x) === i + 1).pop();
+        const pop = c ? spring({ frame: frame - at(c), fps, config: { damping: 10, stiffness: 170 } }) : 0;
+        const stroke = { WebkitTextStroke: `${7 * k}px #000`, paintOrder: "stroke fill", textShadow: "0 6px 16px rgba(0,0,0,.7)" } as const;
+        return (
+          <div key={i} style={{ display: "flex", alignItems: "baseline", height: 104 * k, whiteSpace: "nowrap" }}>
+            <span style={{ fontSize: 84 * k, fontWeight: 900, color: RANK_COLOR[i] ?? "#fff", width: 92 * k, ...stroke }}>{i + 1}.</span>
+            {c ? <span style={{ fontSize: 70 * k, fontWeight: 900, letterSpacing: -2 * k, color: c === latest ? "#ffe14d" : "#fff",
+              display: "inline-block", transformOrigin: "left center", transform: `scale(${0.3 + 0.7 * pop})`, opacity: Math.min(1, pop * 1.5), ...stroke }}>{c.title}</span> : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 const CARD = { place: PlaceCard, person: PersonCard, slogan: SloganCard, quote: QuoteCard };
 
 /** 합친 영상(소리 포함) 위에 모션 카드만 얹는 컴포지션 */
 export const CardsOverlay: React.FC<CardsOverlayProps> = ({ videoSrc, cards, fontFaces = [] }) => {
   const { fps } = useVideoConfig();
+  const ranks = cards.filter((c) => c.type === "rank");
   const [handle] = useState(() => (fontFaces.length ? delayRender("card fonts") : null));
   useEffect(() => {
     if (handle === null) return;
@@ -134,7 +164,9 @@ export const CardsOverlay: React.FC<CardsOverlayProps> = ({ videoSrc, cards, fon
   return (
     <AbsoluteFill style={{ backgroundColor: "#000" }}>
       <OffthreadVideo src={staticFile(videoSrc)} style={{ width: "100%", height: "100%" }} />
+      {ranks.length ? <Sequence from={0} durationInFrames={Math.max(1, Math.round(Math.max(...ranks.map((c) => c.t1)) * fps))}><RankBoard ranks={ranks} /></Sequence> : null}
       {cards.map((c, i) => {
+        if (c.type === "rank") return null;
         const Comp = CARD[c.type];
         const from = Math.round((c.t0 + 0.15) * fps);
         const len = Math.max(fps, Math.round(Math.min(c.t1 - c.t0 - 0.15, c.type === "quote" ? 9 : 3.5) * fps));

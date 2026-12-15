@@ -1,0 +1,51 @@
+{
+ "_help": [
+  "가게 소개형 (부산아입니꺼, 2026-12-14 호호정 제작사례 틀). 이 파일은 호호정 값이 채워진 예시라 그대로 고쳐 쓰면 됨.",
+  "원본 영상은 case/src/ 에 넣고 clips 에 이름 붙이기. 가로 영상도 넣으면 가운데를 세로로 잘라 씀.",
+  "흐름: 훅(스피드램프+숫자) → 타이틀 카드 → 외관+지도 핀 → 연혁 → 내부 분할화면 → 코스 가격 카드 → 메뉴들(칩·리액션) → 정보판 → 채널 엔딩",
+  "nar = 나레이션 (ash 1.4배 자동, *강조* 는 자막 노랑). 자막은 2줄×14자로 자동, 직접 나누려면 sub: [\"첫 줄/둘째 줄\", ...]",
+  "tr = 전환 (생략하면 auto: iris·ink·diag·zoomblur·glitch·pushup·whip·blinds·leak·flash 순서로 섞임)",
+  "at = 원본 시작 초, ramp = [[이 시각까지, 배속], ...] (스피드 램프·슬로모션), zoom = [시작, 끝] 확대, focus = [x, y] 확대 중심(0~1)",
+  "amb = 현장음 켜기 (true = 0.32, 숫자 = 볼륨). keep_audio = 원래 목소리 살리기 (BGM 자동 줄임)",
+  "가게 정보(연혁·가격 등)는 영상·자료에서 확인된 것만 쓰고, 모르면 대표에게 물어보기"
+ ],
+ "template": "shop_intro",
+ "channel": "부산아입니꺼",
+ "brand": {"name": "호호정", "tag": "부산맛집", "series": "부산아입니꺼  가게 탐방", "logo": "src/logo.png", "logo_alpha_cut": 110},
+ "clips": {
+  "exterior": "src/exterior.mp4", "poster": "src/poster.mp4", "hall": "src/hall.mp4", "hall2": "src/hall2.mp4",
+  "sides": "src/sides.mp4", "jjajang": "src/jjajang.mp4", "seafood": "src/seafood.mp4", "tangsu": "src/tangsu.mp4"
+ },
+ "scenes": [
+  {"type": "hook", "clip": "jjajang", "at": 0.3, "ramp": [[0.5, 1.6], [99, 0.45]], "nar_off": 0.1,
+   "nar": "1960년부터 이어진 부산 중식 집안의 맛, 궁금하지 않으세요?",
+   "counter": {"from": 1900, "to": 1960}, "lines": ["부산 중식 집안의 맛", "궁금하지 않으세요?"]},
+  {"type": "title"},
+  {"type": "pin", "clip": "exterior", "at": 0.2, "speed": 1.25, "amb": true, 
+   "nar": "오늘 찾은 곳은 중식당, *호호정*입니다.", "label": "호호정", "label_sub": "부산 중식당", "pin": [560, 420]},
+  {"type": "timeline", "clip": "poster", "speed": 0.67, "amb": 0.75,
+   "nar": "광복동 *동화반점*에서 시작해 보수동, 남천동을 거쳐 *호호정*까지. 60년 넘게 이어진 이야기예요.",
+   "head": "호호정의 *뿌리*", "hot_from": 3, "times": [0.35, 1.2, 1.9, 3.7, 4.5],
+   "items": [["1960", "광복동 동화반점"], ["1987", "보수동 동화반점"], ["1993", "남천동 동화대반점"], ["2016", "용호동 호호정"], ["2018", "대연동 호호정"]]},
+  {"type": "split", "clip": "hall", "at": 0.6, "clip2": "hall2", "at2": 0.3, "amb": true, "zoom": [1.05, 1.15],
+   "nar": "*노란 벽*에 붉은 장식, 넓고 깔끔한 홀이 먼저 반겨 줍니다.", "tags": ["# 노란 벽 · 붉은 장식", "# 넓고 깔끔한 홀"]},
+  {"type": "price", "clip": "exterior", "at": 4.45, "ramp": [[0.8, 1.0], [99, 0.0]], "focus": [0.68, 0.45], "board": [440, 480, 1060, 1380],
+   "nar": "코스 요리는 점심 *2만 5천 원*부터, 저녁 *4만 원*부터 준비돼 있어요.", "pad": 0.7,
+   "cards": [{"title": "점심 코스", "rows": [["런치 A", "30,000원"], ["런치 B", "25,000원"]], "hi": 1},
+             {"title": "저녁 코스", "rows": [["디너 A", "60,000원"], ["디너 B", "50,000원"], ["디너 C", "40,000원"]], "hi": 2}]},
+  {"type": "feature", "clip": "sides", "at": 0.6, "amb": true, "zoom": [1.06, 1.12], "pad": 0.35,
+   "nar": "새콤한 밑반찬으로 *입맛을 깨우고*,", "chip": "기본 반찬"},
+  {"type": "feature", "clip": "jjajang", "at": 2.6, "ramp": [[1.2, 1.0], [99, 0.55]], "amb": true, "zoom": [1.05, 1.15], "focus": [0.5, 0.4],
+   "nar": "윤기 흐르는 *짜장면!* 한 젓가락 크게 들어 올려야 제맛이죠.", "chip": "MENU 1  짜장면",
+   "reaction": {"text": "이게 제맛!", "at": 0.55, "rot": -6}},
+  {"type": "feature", "clip": "seafood", "at": 1.5, "amb": true, "zoom": [1.04, 1.1], "focus": [0.45, 0.5],
+   "nar": "*해물 듬뿍* 들어간 뽀얀 국물 면 요리도 빠질 수 없고요.", "chip": "MENU 2  해물 국물 면"},
+  {"type": "feature", "clip": "tangsu", "at": 5.2, "ramp": [[1.6, 1.2], [99, 0.5]], "amb": true, "zoom": [1.05, 1.13], "focus": [0.5, 0.45], "pad": 0.9,
+   "nar": "마지막은 *탕수육*. 소스에 콕 찍어서 한 입!", "chip": "MENU 3  탕수육",
+   "reaction": {"text": "한 입!", "at": 0.6, "rot": 5, "color": [255, 77, 90]}},
+  {"type": "outro", "clips": [["jjajang", 3.0], ["seafood", 3.0], ["tangsu", 4.0]], "pad": 1.5,
+   "nar": "*60년 중식 내공*, 호호정에서 직접 확인해 보세요.",
+   "title": "호호정", "line1": "1960년부터 이어온 중식 내공", "line2": "코스 점심 2.5만 원~ · 저녁 4만 원~"},
+  {"type": "ending"}
+ ]
+}

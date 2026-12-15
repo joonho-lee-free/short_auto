@@ -8,10 +8,11 @@ from pydantic import BaseModel, Field
 
 StepName = Literal["Reference", "STT", "Analysis", "Candidates", "Script", "Production", "Render"]
 StepState = Literal["waiting", "running", "succeeded", "failed"]
-# 프로젝트 대분류: auto = ⚡ 자동 워크플로우, template = 🧩 쇼츠 템플릿(Higgsfield Marketing Studio), shop = 🛍️ 쇼핑 쇼츠
+# 프로젝트 대분류: auto = ⚡ 자동 워크플로우, template = 🧩 쇼츠 템플릿(Higgsfield Marketing Studio), shop = 🛍️ 쇼핑 쇼츠,
+# sample = 🏆 제작사례(미팅·영업용 완성 영상 보관, 발행 일정에 안 들어감)
 # (예전 manual = 🎬 수동 스튜디오는 없어짐 — 예전 수동 프로젝트는 자동으로 열림)
-ProjectKind = Literal["auto", "template", "shop"]
-PROJECT_KINDS: tuple[str, ...] = ("auto", "template", "shop")
+ProjectKind = Literal["auto", "template", "shop", "sample"]
+PROJECT_KINDS: tuple[str, ...] = ("auto", "template", "shop", "sample")
 CAMPAIGN_KINDS: tuple[str, ...] = ("shop", "template")  # ① 리서치 ~ ⑤ 기획(쇼핑 캠페인)을 같이 쓰는 분류
 
 

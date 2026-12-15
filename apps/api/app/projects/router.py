@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable
@@ -27,6 +28,7 @@ class CreateProjectRequest(BaseModel):
     project_title: str = "untitled"
     kind: str = "auto"  # auto | template | shop
     channel: str = ""  # 📺 채널 프리셋 (예: 부산아입니꺼)
+    case_template: str = ""  # 🧩 제작사례 템플릿 (shop_intro | remix | photo_motion) → case/spec.json 준비
 
 
 class UpdateProjectKindRequest(BaseModel):
@@ -67,7 +69,7 @@ def create_projects_router(outputs_dir_provider: Callable[[], Path]) -> APIRoute
     def post_project(payload: CreateProjectRequest, outputs: Path = Depends(outputs_dir)):
         for offset in range(MAX_PROJECT_ID_ATTEMPTS):
             try:
-                project = create_project(outputs, payload.project_title, timestamp_id(offset), kind=payload.kind, channel=payload.channel)
+                project = create_project(outputs, payload.project_title, timestamp_id(offset), kind=payload.kind, channel=payload.channel, case_template=payload.case_template)
                 return _project_response(project)
             except FileExistsError:
                 continue
@@ -78,6 +80,16 @@ def create_projects_router(outputs_dir_provider: Callable[[], Path]) -> APIRoute
     @router.get("/channels")
     def get_channels():
         return {"channels": list_channel_presets()}
+
+    @router.get("/{project_id}/preview/{name}")
+    def get_preview(project_id: str, name: str, outputs: Path = Depends(outputs_dir)):
+        """🏆 제작사례 씬 썸네일 (프로젝트 폴더 scenes_preview 안 jpg)."""
+        from fastapi.responses import FileResponse
+        from app.core.paths import project_dir_or_404
+        f = project_dir_or_404(outputs, project_id) / "scenes_preview" / name
+        if not re.fullmatch(r"[\w\-]+\.jpg", name) or not f.is_file():
+            raise HTTPException(status_code=404, detail="Not found")
+        return FileResponse(f, media_type="image/jpeg")
 
     @router.post("/rename-folders")
     def post_rename_all(outputs: Path = Depends(outputs_dir)):

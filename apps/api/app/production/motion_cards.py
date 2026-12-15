@@ -1,6 +1,8 @@
 """🏷️ 씬별 모션 카드 (장소 📍 · 인물 👤 · 슬로건 ✨) — 전체 씬 합치기 마지막에 Remotion 으로 얹음.
 
 scene["card"] = {"type": "place" | "person" | "slogan", "title": "광복로 트리축제", "sub": "중구 광복로 · ~1/31"}
+rank = 🏆 순위판: {"type": "rank", "title": "해운대가야밀면", "sub": "1"} → 순위 카드가 있으면 영상 처음부터 왼쪽에 1~N 순위판,
+       그 씬이 시작될 때 sub 순위 칸에 title 이 채워져 끝까지 남음 (위 제목은 합치기 설정의 대제목으로)
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-CARD_TYPES = ("place", "person", "slogan", "quote")  # quote = 📖 책 속 한 문장 + 작은 출처
+CARD_TYPES = ("place", "person", "slogan", "quote", "rank")  # quote = 📖 책 속 한 문장 + 작은 출처 · rank = 🏆 순위판
 _FONTS = [("Pretendard", 700, "Pretendard-Bold.otf"), ("Pretendard", 800, "Pretendard-ExtraBold.otf"), ("Pretendard", 900, "Pretendard-Black.otf")]
 
 
@@ -30,6 +32,9 @@ def card_events(scenes: list[dict], clip_seconds: list[float]) -> list[dict]:
         if c["title"] and secs > 0:
             out.append({**c, "t0": round(t, 3), "t1": round(t + secs, 3)})
         t += max(0.0, secs)
+    for e in out:  # 🏆 순위판은 마지막 씬 끝까지
+        if e["type"] == "rank":
+            e["t1"] = round(t, 3)
     return out
 
 

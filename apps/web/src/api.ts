@@ -76,10 +76,10 @@ export function getProject(projectId: string): Promise<Project> {
   return request<ProjectResponse>(`/api/projects/${encodeURIComponent(projectId)}`).then((data) => data.project);
 }
 
-export function createProject(projectTitle: string, kind: ProjectKind = "auto", channel = ""): Promise<Project> {
+export function createProject(projectTitle: string, kind: ProjectKind = "auto", channel = "", caseTemplate = ""): Promise<Project> {
   return request<ProjectResponse>("/api/projects", {
     method: "POST",
-    body: JSON.stringify({ project_title: projectTitle, kind, channel })
+    body: JSON.stringify({ project_title: projectTitle, kind, channel, case_template: caseTemplate })
   }).then((data) => data.project);
 }
 

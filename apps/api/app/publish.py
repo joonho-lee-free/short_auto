@@ -55,6 +55,17 @@ def facebook(p: dict, video: Path, title: str, desc: str, comment: str, state: s
     return f"https://www.facebook.com/reel/{vid}", note
 
 
+def facebook_photo(p: dict, url: str, title: str, desc: str, comment: str) -> tuple[str, str]:
+    """📝 페북 질문 글: 사진(주소) + 글 게시물. 첫 댓글이 있으면 달아 줌."""
+    t = p["token"]; text = "\n\n".join(x for x in (title, desc) if x.strip())
+    r = post(G + f"{p['id']}/photos?" + urllib.parse.urlencode({"url": url, "message": text, "access_token": t}))
+    pid = r.get("post_id") or r["id"]; note = ""
+    if comment:
+        try: post(G + f"{pid}/comments?" + urllib.parse.urlencode({"message": comment, "access_token": t})); note = "첫 댓글 ✓"
+        except Exception as e: note = f"첫 댓글 실패({str(e)[:80]})"
+    return f"https://www.facebook.com/{pid}", note
+
+
 def instagram(p: dict, video: Path, caption: str, comment: str, user_token: str) -> str:
     t, data = p["token"], video.read_bytes()
     c = post(G + f"{p['ig']}/media?" + urllib.parse.urlencode({"media_type": "REELS", "upload_type": "resumable", "caption": caption, "share_to_feed": "true", "access_token": t}))
@@ -91,6 +102,7 @@ def publish(root: Path, video: str, to: list, title: str, desc: str = "", commen
                     vid = url.rsplit("/", 1)[1]
                     try: cid = yt.comment(root, ref, vid, o["comment"]); notes[k] = f"첫 댓글 ✓ · 📌 고정은 유튜브 앱에서 (API 미지원) https://www.youtube.com/watch?v={vid}&lc={cid}"
                     except Exception as e: notes[k] = f"첫 댓글 실패({str(e)[:80]})"
+            elif kind == "fb" and video.startswith("https://"): url, notes[k] = facebook_photo(pages[ref], video, o["title"], o["desc"], o["comment"])
             elif kind == "fb": url, notes[k] = facebook(pages[ref], f, o["title"], o["desc"], o["comment"])
             elif kind == "ig": url, notes[k] = instagram(pages[ref], f, "\n\n".join(x for x in (o["title"], o["desc"]) if x), o["comment"], (root / "meta_token.txt").read_text("utf-8").strip())
             else: raise RuntimeError("알 수 없는 대상")

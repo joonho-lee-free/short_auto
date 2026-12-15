@@ -7,6 +7,7 @@ const TYPES = [
   { id: "place", label: "📍 장소", title: "예) 광복로 트리축제", sub: "예) 부산 중구 광복로 · ~1/31" },
   { id: "person", label: "👤 인물", title: "예) 김부산", sub: "예) 광복로 상인회장" },
   { id: "slogan", label: "✨ 슬로건", title: "예) GOOD for 부산", sub: "작은 글씨 (선택)" },
+  { id: "rank", label: "🏆 순위", title: "예) 해운대가야밀면 (순위판 칸에 채울 이름)", sub: "순위 숫자 (예: 5)" },
 ] as const;
 
 /** 🏷️ 씬별 모션 카드 — [마무리 합치기] 때 이 씬 시작에 움직이는 카드로 얹음 (비우면 없음) */

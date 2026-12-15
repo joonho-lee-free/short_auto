@@ -56,6 +56,8 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 if pub.is_file():
                     try: out[iid]["pub"] = json.loads(pub.read_text("utf-8"))
                     except Exception as e: print("발행.json 읽기 실패:", e)
+                    photo = str((out[iid].get("pub", {}).get("fb") or {}).get("photo") or "")  # 📝 페북 질문 글: 사진 주소 + 글 → 영상 없이 승인 대기
+                    if photo.startswith("https://") and not videos: out[iid].update(photo=photo, status="승인 대기")
         return out
 
     gonggo_file = ops / "공공" / "공고.json"
@@ -218,9 +220,9 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         """🚀 승인·발행: memo = {"to", "title", "desc", "comment", "privacy"} → (결과 글, 첫 성공 링크)"""
         from app.publish import publish
         v, o = scan()[iid], json.loads(memo or "{}")
-        if not v.get("video"): raise RuntimeError("완성 영상이 없어요")
+        if not (v.get("video") or v.get("photo")): raise RuntimeError("완성 영상이 없어요")
         notes: dict = {}
-        res = publish(root, v["video"], o.get("to") or [], o.get("title", ""), o.get("desc", ""), o.get("comment", ""), o.get("privacy") or "public", o.get("per"), notes)
+        res = publish(root, v.get("video") or v["photo"], o.get("to") or [], o.get("title", ""), o.get("desc", ""), o.get("comment", ""), o.get("privacy") or "public", o.get("per"), notes)
         names = {t["key"]: t["name"] for t in pub_targets()}
         ok = [u for u in res.values() if not u.startswith("실패")]
         msg = "\n".join(f"{names.get(k, k)}: {u}" + (f"\n  ↳ {notes[k]}" if notes.get(k) else "") for k, u in res.items())

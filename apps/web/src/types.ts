@@ -40,7 +40,7 @@ export interface JobRecord {
 }
 
 /** 프로젝트 대분류: auto = ⚡ 자동 워크플로우, manual = 🎬 직접 편집 스튜디오, shop = 🛍️ 쇼핑 쇼츠 */
-export type ProjectKind = "auto" | "template" | "shop";
+export type ProjectKind = "auto" | "template" | "shop" | "sample";
 
 export interface Project {
   readonly project_id: string;
@@ -466,7 +466,7 @@ export interface VoiceRole {
 }
 
 export interface SceneCard {
-  readonly type: "place" | "person" | "slogan";
+  readonly type: "place" | "person" | "slogan" | "rank";
   readonly title: string;
   readonly sub: string;
 }

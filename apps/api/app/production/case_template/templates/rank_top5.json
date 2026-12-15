@@ -1,0 +1,130 @@
+{
+ "_help": [
+  "🏆 순위형 TOP 5 (2026-12-15 대표 제안, 틱톡식 랭킹). 위 고정 제목 + 왼쪽 1~5 순위판, 5위부터 채우고 1위는 마지막",
+  "1) rank.title = 위 제목 2줄 (*별표* = 노란색), rank.sub = 궁금증 한 줄, rank.basis = 순위 기준 (화면 아래 작게, 꼭 밝히기)",
+  "2) 흐름 = 훅(place 없는 rank 장면, 빈 순위판) → [지도 이동 → 가게] × 5 (5위→1위) → 채널 엔딩",
+  "   - 지도 이동: rank 장면에 clip 'map' + at/to (구간 = seg×k ~ seg×(k+1)) + info '위치 · 동네' (이모지는 글꼴에 없어 네모로 나옴) + nar '다음은 N위, ○○으로 이동합니다'. tr 'whip'",
+  "   - 가게: place(순위)·name·info(동네·근거)·image + 설명 nar. tr 'zoomblur' (핀으로 뛰어드는 느낌)",
+  "3) 지도 영상 만들기: case/map_stops.json (stops 5→1 순서, 각 stop no=순위·lat·lon, title ['',''], seg 3.4, move 2.6) →",
+  "   uv run python tools/map_route/make_route.py case/map_stops.json <임시폴더> → 그 폴더에서 npx --yes hyperframes@0.10.25 render -o map.mp4 . → case/src/map.mp4",
+  "4) 사진은 허락받은 것만 (관광사진갤러리 공공누리 1유형, 직접 찍은 것). 가게 사진을 허락 없이 쓰지 않기",
+  "5) 끝 = 댓글 질문 나레이션 + 채널 엔딩. 첫 댓글(발행.json)에 5곳 위치와 제보 링크",
+  "nar = 나레이션 (ash 1.4배 자동). 제작사례: outputs/261215_1153_제작사례_밀면대장TOP5_순위형"
+ ],
+ "template": "rank_top5",
+ "channel": "부산아입니꺼",
+ "brand": {
+  "name": "부산아입니꺼"
+ },
+ "rank": {
+  "title": [
+   "부산 *밀면대장*",
+   "랭킹 TOP 5"
+  ],
+  "sub": "(1위는 의외)",
+  "basis": "카카오맵 리뷰 수 기준 · 2026년 12월 15일"
+ },
+ "scenes": [
+  {
+   "type": "rank",
+   "image": "src/hook.jpg",
+   "nar": "부산 사람들이 가장 많이 리뷰를 남긴 밀면집, *1위는 의외*입니다."
+  },
+  {
+   "type": "rank",
+   "clip": "map",
+   "at": 0.0,
+   "to": 3.4,
+   "info": "위치 · 남구 우암동",
+   "nar": "다음은 5위로 이동합니다. 위치는 남구 우암동.",
+   "tr": "whip"
+  },
+  {
+   "type": "rank",
+   "place": 5,
+   "name": "내호냉면",
+   "info": "남구 우암동 · 리뷰 673",
+   "image": "src/5.jpg",
+   "nar": "1919년부터 이어 온 밀면 원조, *내호냉면*. 원조가 5위라니 의외죠?",
+   "tr": "zoomblur"
+  },
+  {
+   "type": "rank",
+   "clip": "map",
+   "at": 3.4,
+   "to": 6.8,
+   "info": "위치 · 연제구 거제동",
+   "nar": "다음은 4위, 연제구 거제동으로 갑니다.",
+   "tr": "whip"
+  },
+  {
+   "type": "rank",
+   "place": 4,
+   "name": "국제밀면 본점",
+   "info": "연제구 거제동 · 리뷰 909",
+   "image": "src/4.jpg",
+   "nar": "연산동·거제동 직장인들의 점심, *국제밀면*입니다.",
+   "tr": "zoomblur"
+  },
+  {
+   "type": "rank",
+   "clip": "map",
+   "at": 6.8,
+   "to": 10.2,
+   "info": "위치 · 동구 초량동",
+   "nar": "다음은 3위, 부산역 앞 초량동입니다.",
+   "tr": "whip"
+  },
+  {
+   "type": "rank",
+   "place": 3,
+   "name": "초량밀면",
+   "info": "동구 초량동 · 리뷰 1,151",
+   "image": "src/3.jpg",
+   "nar": "기차 타기 전 한 그릇, 부산역 앞 *초량밀면*.",
+   "tr": "zoomblur"
+  },
+  {
+   "type": "rank",
+   "clip": "map",
+   "at": 10.2,
+   "to": 13.6,
+   "info": "위치 · 부산진구 전포동",
+   "nar": "다음은 2위, 서면 전포동으로 이동합니다.",
+   "tr": "whip"
+  },
+  {
+   "type": "rank",
+   "place": 2,
+   "name": "서면밀면",
+   "info": "부산진구 전포동 · 리뷰 1,289",
+   "image": "src/2.jpg",
+   "nar": "서면 한복판에서 줄 서서 먹는 *서면밀면*.",
+   "tr": "zoomblur"
+  },
+  {
+   "type": "rank",
+   "clip": "map",
+   "at": 13.6,
+   "to": 17.0,
+   "info": "위치 · 해운대구 좌동",
+   "nar": "그리고 대망의 1위, 해운대구 좌동으로 갑니다.",
+   "tr": "whip"
+  },
+  {
+   "type": "rank",
+   "place": 1,
+   "name": "해운대가야밀면",
+   "info": "해운대구 좌동 · 리뷰 1,570",
+   "image": "src/1.jpg",
+   "nar": "1위는 해운대 *가야밀면*! 여러분의 1위는 어디예요? 댓글로 알려 주세요.",
+   "tr": "zoomblur"
+  },
+  {
+   "type": "ending"
+  }
+ ],
+ "clips": {
+  "map": "src/map.mp4"
+ }
+}
