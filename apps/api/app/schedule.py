@@ -116,7 +116,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         from app.sales import pitch_items  # 영업 대상 부서의 '제안 적기' 칩
         g.update(pitch_items(root))
         res += [{**a, **saved.get(k, {})} for k, a in g.items()]
-        res += [v for k, v in saved.items() if k not in auto and k not in g and not k.startswith(("content:", "g2b:", "g2bc:", "ag:", "momo:", "busan:", "plan:", "biz:", "bto:", "bipa:", "sales:"))]
+        res += [v for k, v in saved.items() if k not in auto and k not in g and not k.startswith(("content:", "g2b:", "g2bc:", "ag:", "momo:", "busan:", "plan:", "biz:", "bto:", "bipa:", "sales:", "gu:"))]
         return res
 
     @r.put("/{iid:path}")

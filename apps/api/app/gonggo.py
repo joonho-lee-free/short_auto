@@ -1,6 +1,6 @@
 """🏛 공공 공고 자동 수집 → 운영/공공/공고.json (달력 '공공·나라장터' 갈래로 표시)
 
-소스: 조달청 입찰공고 API(키 승인되면 자동) / 모모365 / 부산시 수의계약·발주계획 / 기업마당 / 부산관광공사·부산정보산업진흥원 게시판.
+소스: 조달청 입찰공고 API(키 승인되면 자동) / 모모365 / 부산시 수의계약·발주계획 / 구·군 수의계약 16곳 / 기업마당 / 부산관광공사·부산정보산업진흥원 게시판.
 기준과 판정 근거: 작업내용/20261208_03_부울경_공공홍보용역_조사.md
 """
 import json, re, ssl, time, urllib.error, urllib.parse, urllib.request
@@ -242,6 +242,56 @@ def agencies() -> list:
     return out
 
 
+GU_SITES = {"중구": "http://contract.bsjunggu.go.kr", "서구": "https://www.bsseogu.go.kr/contract", "동구": "http://contract.bsdonggu.go.kr",
+            "부산진구": "https://www.busanjin.go.kr/contract", "동래구": "http://contract.dongnae.go.kr", "남구": "http://contract.bsnamgu.go.kr",
+            "북구": "https://contract.bsbukgu.go.kr", "해운대구": "https://www.haeundae.go.kr/contract", "사하구": "http://contract.saha.go.kr",
+            "금정구": "http://contract.geumjeong.go.kr/cmios", "강서구": "http://contract.bsgangseo.go.kr", "연제구": "https://contract.yeonje.go.kr",
+            "수영구": "http://contract.suyeong.go.kr", "사상구": "http://contract.sasang.go.kr", "기장군": "http://contract.gijang.go.kr"}
+GU_KEYS = ("홍보", "SNS", "영상", "콘텐츠", "유튜브", "숏폼", "마케팅")
+
+
+def gu_item(gu: str, no: str, gov: str, name: str, amt: int, dt: str, firm: str, how: str, link: str) -> dict:
+    org = f"부산광역시 {gu}" + ("" if gov in ("", "본청") else f" {gov}")
+    return {"id": f"gu:{gu}:{no}", "title": f"[계약] {name.strip()}", "date": dt, "deadline": False, "status": "완료", "src": "구·군 수의계약", "link": link,
+            "memo": f"{org} · {firm} · {amt:,}원 · {how}\n이 부서·업체가 영업 참고 대상",
+            "f": {"org": org, "winner": firm, "win_amt": amt, "method": how, "close": dt}}
+
+
+def gu_contracts(days: int = 60) -> tuple[list, str]:
+    """구·군 수의계약 공개(용역) 최근 계약. 15곳은 같은 '계약정보공개시스템'(JSON 조회), 영도구만 자체 페이지라 엑셀(표) 전체를 받아 거름."""
+    out, bad, end = {}, [], datetime.now()
+    beg = end - timedelta(days=days)
+    ctx, hdr = ssl._create_unverified_context(), {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36",  # 부산진구는 브라우저 UA가 아니면 403
+                                                  "Content-Type": "application/json; charset=UTF-8", "X-Requested-With": "XMLHttpRequest"}
+    for gu, host in GU_SITES.items():
+        try:
+            for k in GU_KEYS:
+                for page in range(1, 6):
+                    q = {"page": page, "rowNum": 100, "ctrtNm": k, "ctrtYmdFr": beg.strftime("%Y%m%d"), "ctrtYmdTo": end.strftime("%Y%m%d")}
+                    req = urllib.request.Request(f"{host}/basis/ajaxOptionalList.do", data=json.dumps(q).encode(), headers=hdr)
+                    with urllib.request.urlopen(req, timeout=40, context=ctx) as r: d = json.loads(r.read().decode("utf-8", "ignore"))
+                    for c in d.get("dataList") or []:
+                        name = c.get("ctrtNm") or ""
+                        if c.get("ctrtKind") != "용역" or SKIP.search(name): continue
+                        out[f"{gu}{c['ctrtAcctBookMngNo']}"] = gu_item(gu, c["ctrtAcctBookMngNo"], c.get("ctrtGovNm") or "", name, int(c.get("ctrtAmt") or 0),
+                                                                     ymd(c.get("ctrtYmd")), c.get("custNm") or "", c.get("ctrtMeth") or "", f"{host}/basis/optionalList.do")
+                    if page >= int(d.get("totalPages") or 0): break
+                time.sleep(0.2)
+        except (OSError, ValueError, KeyError):
+            bad.append(gu)
+    try:  # 영도구: 열 = 번호|관서명|계약명|계약금액|계약일|계약방법|계약대상자, ckind=2 용역
+        since = beg.strftime("%Y-%m-%d")
+        for t in get("https://www.yeongdo.go.kr/excel/contractrelay/gyeyakInfo.do?ckind=2&ctype=su").split("<tr")[2:]:
+            td = cells(t)
+            if len(td) < 7 or td[4] < since or not KW.search(td[2]) or SKIP.search(td[2]): continue
+            no = td[4] + "-" + re.sub(r"\W", "", td[2])[:30]  # 번호는 새 계약이 들어오면 밀려서 날짜+이름으로
+            out[no] = gu_item("영도구", no, td[1], td[2], int(td[3].replace(",", "") or 0), td[4], td[6], td[5],
+                                                 "https://www.yeongdo.go.kr/01180.web")
+    except OSError:
+        bad.append("영도구")
+    return list(out.values()), f"정상 ({len(out)}건)" + (f" · 실패: {', '.join(bad)}" if bad else "")
+
+
 NOT_BUSAN = re.compile(r"울산|경상남도|경남|창원|김해|양산|진주|통영|거제|사천|밀양|함안|거창|합천|남해|하동|산청|함양|의령|창녕")
 
 
@@ -276,7 +326,7 @@ def collect(root: Path) -> dict:
             "부산시 발주계획": lambda: (orderplans(), None), "기업마당 지원사업": lambda: (bizinfo(), None),
             "관광공사·정보산업진흥원": lambda: (boards(), None),
             "나라장터 계약(부산 기관)": lambda: g2b_contracts(key_file.read_text().strip()) if key_file.exists() else ([], "키 파일 없음"),
-            "기관 게시판 5곳": lambda: (agencies(), None)}
+            "기관 게시판 5곳": lambda: (agencies(), None), "구·군 수의계약 16곳": gu_contracts}
     for name, job in jobs.items():
         try:
             got, st = job()
@@ -288,7 +338,7 @@ def collect(root: Path) -> dict:
     cut = (datetime.now() - timedelta(days=120)).strftime("%Y-%m-%d")  # 이번에 안 보인 오래된 건만 정리 (상시 모집은 유지)
     items = {k: v for k, v in items.items() if k in fresh or (v["date"] >= cut and not re.fullmatch(r"busan:\d{1,6}", k))}
     sig = lambda v: (re.sub(r"\s", "", v["title"]), v["memo"].split(" · ")[2] if v["memo"].count(" · ") > 2 else "")
-    city = {sig(v): k for k, v in items.items() if k.startswith("busan:")}  # 부산시 본청 계약은 두 곳에 다 나옴 → 나라장터 쪽을 뺌
+    city = {sig(v): k for k, v in items.items() if k.startswith(("busan:", "gu:"))}  # 본청·구군 계약은 나라장터에도 나옴 → 나라장터 쪽을 뺌
     for k, v in list(items.items()):
         if k.startswith("g2bc:") and sig(v) in city:
             del items[k]

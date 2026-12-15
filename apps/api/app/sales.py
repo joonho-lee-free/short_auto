@@ -86,7 +86,7 @@ def board(root: Path) -> dict:
         name = re.sub(r"^\[[^\]]+\]\s*", "", t); amt = int(it.get("vat") or 0)
         if kind == "계약" and (re.sub(r"\s", "", name), amt) in seen: continue
         head = it.get("memo", "").split(" · ")[0].split("\n")[0]
-        dept = head if it["src"] in ("부산시 수의계약", "부산시 발주계획", "나라장터 계약", "나라장터") else it["src"]
+        dept = head if it["src"] in ("부산시 수의계약", "부산시 발주계획", "나라장터 계약", "나라장터", "구·군 수의계약") else it["src"]
         card = next((v for m, v in member.items() if m in head or (it["src"].startswith("부산시") and m in dept)), "")
         ev.append({"id": it["id"], "date": it["date"], "kind": kind, "title": name, "org": head, "dept": card or dept, "card": card, "amount": amt,
                    "src": it["src"], "otype": "부산시 본청" if it["src"].startswith("부산시") or head == "부산광역시" else org_type(head, it["src"]),
