@@ -9,7 +9,7 @@ import subprocess
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageOps
 
-from .gfx import (DARK, field, FPS, GRAD_TOP, H, W, WHITE, YEL, blur_bg, cl, ease_back, ease_io, ease_out, font, info_panel,
+from .gfx import (DARK, field, FPS, GRAD_TOP, H, W, WHITE, YEL, blur_bg, cl, ease_back, ease_io, ease_out, font, info_panel, store_card,
                   label_chip, paste_anim, pin_callout, pop_in, price_card, rays, reaction, rich, tag, text_img, title_bg,
                   year_item, zoom, zoom_blur)
 
@@ -328,7 +328,8 @@ RANK_COLOR = [(255, 213, 74), (230, 230, 230), (224, 160, 96)]
 
 def rank(s, ctx):
     """🏆 순위형: 위 고정 제목(spec.rank.title 2줄 + sub) + 왼쪽 1~N 순위판. 이 장면까지 나온 rank 장면의 name 이 채워지고,
-    이 장면의 name 은 노란색으로 뽁. place 가 없으면 빈 판(훅). 배경 = image 사진 무빙 또는 clip."""
+    이 장면의 name 은 노란색으로 뽁. place 가 없으면 빈 판(훅). 배경 = image 사진 무빙 또는 clip.
+    store = {"addr", "hours", "tel"} 이 있으면 제목 아래 가게 정보 카드 (머리줄 = info), 아래 칩은 안 씀."""
     cfg = ctx.spec.get("rank", {})
     done = [x for x in ctx.spec["scenes"][: ctx.cur + 1] if x.get("type") == "rank" and x.get("place") and x.get("name")]
     n = max([5] + [int(x["place"]) for x in done])
@@ -337,7 +338,10 @@ def rank(s, ctx):
     basis = text_img([[(cfg["basis"], (220, 220, 220))]], 34, "Bold", 5, shadow=False) if cfg.get("basis") else None
     rows = [(text_img([[(f"{i + 1}.", RANK_COLOR[i] if i < 3 else WHITE)]], 84, "Black", 8), i) for i in range(n)]
     names = {int(x["place"]): text_img([[(x["name"], YEL if x is s else WHITE)]], 70, "Black", 8) for x in done}
-    info = label_chip(s["info"], ctx.gold) if s.get("info") else None
+    st = s.get("store") or {}
+    card = store_card(s.get("info", ""), [(k, st[f]) for k, f in (("주소", "addr"), ("시간", "hours"), ("문의", "tel")) if st.get(f)], ctx.gold) if st else None
+    info = label_chip(s["info"], ctx.gold) if s.get("info") and not card else None
+    card_y = 200 + (head.height if head else 0) - 10  # 카드가 있으면 부제 자리에 (부제는 안 그림)
     img = Still(ctx.path(s["image"])).img if s.get("image") else None
     bgc = ctx.clip(s["clip"]) if s.get("clip") else None
     z0, z1 = s.get("zoom", [1.0, 1.12])
@@ -347,10 +351,10 @@ def rank(s, ctx):
         fr.alpha_composite(GRAD_TOP)
         if head:
             fr.alpha_composite(head, ((W - head.width) // 2, 200))
-        if sub:
+        if sub and not card:
             fr.alpha_composite(sub, ((W - sub.width) // 2, 200 + (head.height if head else 0) - 10))
         for num, i in rows:
-            y = 800 + i * 100
+            y = 880 + i * 88
             fr.alpha_composite(num, (30, y - num.height // 2))
             nm = names.get(i + 1)
             if nm is not None:
@@ -360,6 +364,9 @@ def rank(s, ctx):
                         paste_anim(fr, nm, 130 + nm.width / 2 * ease_back(q / 0.35), y, ease_back(q / 0.35), cl(q / 0.15))
                 else:
                     fr.alpha_composite(nm, (130, y - nm.height // 2))
+        if card:
+            q = cl((t - 0.4) / 0.35)
+            if q > 0: paste_anim(fr, card, W / 2 - (1 - ease_out(q)) * 60, card_y + card.height / 2, 1, q)
         if info:
             pop_in(fr, info, t, 0.5, W / 2, 1640)
         if basis:

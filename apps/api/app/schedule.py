@@ -51,7 +51,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                             "status": auto, "memo": kind.strip(), "folder": f.relative_to(root).as_posix(), "auto": True,
                             "video": videos[0].relative_to(root).as_posix() if videos else ""}
                 out[iid]["credits"] = content_credits(out[iid]["folder"])
-                out[iid]["channel"] = channel_of(out[iid]["folder"], "마음서재" if "마음서재" in plan.name else "부산아입니꺼")  # 프로젝트 없으면 기획 파일 이름으로
+                out[iid]["channel"] = "제작템플릿" if "샘플" in plan.name else channel_of(out[iid]["folder"], "마음서재" if "마음서재" in plan.name else "부산아입니꺼")  # 프로젝트 없으면 기획 파일 이름으로
                 pub = f / "발행.json"  # 🚀 플랫폼별 제목·설명·첫 댓글 초안 (대시보드 발행 칸에 미리 채움)
                 if pub.is_file():
                     try: out[iid]["pub"] = json.loads(pub.read_text("utf-8"))

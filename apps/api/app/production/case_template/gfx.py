@@ -211,6 +211,20 @@ def info_panel(logo, title, line1, line2, gold):
     return im
 
 
+def store_card(head, rows, gold):
+    """🏪 가게 정보 카드: 금색 머리줄 + (주소·시간·문의, 값) 줄. 왼쪽 금색 막대."""
+    w, fh, fl, fv = 1000, font("Bold", 40), font("Black", 44), font("Bold", 44)
+    h = 30 + (56 if head else 0) + 62 * len(rows) + 16
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), 28, fill=(12, 14, 26, 228))
+    d.rounded_rectangle((0, 0, 12, h - 1), 6, fill=gold + (255,))
+    y = 26
+    if head: d.text((52, y), head, font=fh, fill=gold); y += 56
+    for k, v in rows:
+        d.text((52, y), k, font=fl, fill=gold); d.text((200, y), v, font=fv, fill=WHITE); y += 62
+    return im
+
+
 def pin_callout(fr, t, t0, x, y, label, sub=None):
     """핀이 떨어지고 → 선이 뻗고 → 가게 이름 상자가 펼쳐짐."""
     p = t - t0
