@@ -272,53 +272,41 @@ export function SampleView({ project }: { project: Project }) {
   );
 }
 
-/** 🧩 제작사례 템플릿 (apps/api/app/production/case_template/templates/<id>.json). 미리보기 = 그 템플릿의 기준이 된 🏆 제작사례 영상 */
-const CASE_TEMPLATES = [
-  { id: "shop_intro", icon: "🏪", name: "가게 소개형", from: "호호정",
-    desc: "가게에서 찍은 영상으로 훅 → 외관·지도 핀 → 연혁 → 메뉴·가격 → 정보판까지, 50초 안팎 소개 쇼츠",
-    needs: "가게 영상 6~10개 (외관·내부·메뉴) · 로고 · 연혁·가격 정보",
-    video: "outputs/261214_1703_제작사례_호호정_가게소개/final.mp4" },
-  { id: "remix", icon: "✂️", name: "원본 재구성형", from: "계단 브이로그",
-    desc: "긴 원본 하나를 구간별로 잘라 원래 목소리와 빨리감기를 번갈아 다시 짠 쇼츠 (단순 이어붙이기 아님)",
-    needs: "긴 원본 영상 1개 · 말한 내용 받아쓰기",
-    video: "outputs/261214_1705_제작사례_계단브이로그_재구성/final.mp4" },
-  { id: "photo_motion", icon: "📸", name: "사진 AI 움직임형", from: "미용실",
-    desc: "사진 몇 장으로 만드는 쇼츠. 핵심 1~2장은 AI로 움직이고 나머지는 확대·이동 무빙 + 숫자 카드",
-    needs: "사진 5~10장 · 가게 정보 (AI 움직임은 1장당 약 35크레딧, 대표 확인 후)",
-    video: "outputs/261214_1706_제작사례_미용실_사진AI움직임/final.mp4" },
-  { id: "rank_top5", icon: "🏆", name: "순위형 TOP 5", from: "부산 밀면대장",
-    desc: "위 고정 제목 + 왼쪽 1~5 순위판, 5위부터 하나씩 채우고 1위는 마지막에 공개하는 틱톡식 랭킹 쇼츠",
-    needs: "순위 5곳 이름·동네·근거(예: 리뷰 수) · 장면별 사진 6장 (허락받은 사진만)",
-    video: "outputs/261215_1153_제작사례_밀면대장TOP5_순위형/final.mp4" },
-];
-export const caseTemplateName = (id: unknown) => CASE_TEMPLATES.find((t) => t.id === id)?.name;
+/** 🧩 제작템플릿 (apps/api/app/production/case_template/catalog.json): 이름 = 번호_형식_핵심키워드 (01_숏_관광홍보), 번호는 전체에서 하나 */
+export type CaseTemplate = { no: number; code: string; cat: string; title: string; engine: string | null; spec: string; desc: string; needs: string; folder: string };
+const CAT_C: Record<string, string> = { 홍보: "#2563eb", PPT: "#0f766e", 가게소개: "#c2410c", 브이로그: "#7c3aed", 기타: "#475569" };
 
-/** 템플릿 고르기 카드: 누르면 이름을 묻고 그 템플릿으로 새 프로젝트(case/spec.json 준비)를 만들어 엶 */
-export function CaseTemplatePicker() {
+/** 템플릿 칸 (경쟁사 카드 모양): 번호 순서. 달력 제작사례 항목의 tpl(서버 scan) 목록, 이름을 누르면 onShow 로 오른쪽에 제작사례 영상, 자동 틀이 있으면 그 템플릿으로 새 프로젝트 */
+export function CaseTemplates({ list, onShow }: { list: CaseTemplate[]; onShow: (t: CaseTemplate) => void }) {
   const [busy, setBusy] = useState("");
-  const start = async (t: (typeof CASE_TEMPLATES)[number]) => {
-    const title = prompt(`${t.icon} ${t.name} 템플릿으로 새 프로젝트를 만들어요.\n프로젝트 이름 (예: 가게 이름)`, ""); if (!title?.trim()) return;
-    setBusy(t.id);
+  const start = async (t: CaseTemplate) => {
+    const title = prompt(`${t.code} ${t.title} 템플릿으로 새 프로젝트를 만들어요.\n프로젝트 이름 (예: 가게 이름)`, ""); if (!title?.trim()) return;
+    setBusy(t.code);
     try {
-      const p = await createProject(title.trim(), "auto", "", t.id);
+      const p = await createProject(title.trim(), "auto", "", t.code);
       window.location.hash = `#/?project=${encodeURIComponent(p.project_id)}`;
     } catch (e) { alert(e instanceof Error ? e.message : "만들지 못했어요"); } finally { setBusy(""); }
   };
+  const card = { width: 210, borderRadius: 6, background: "#fff", border: "1px solid #d1d5db", padding: "5px 8px", lineHeight: 1.4, fontSize: 12, display: "grid", gap: 2, alignContent: "start" } as const;
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-      {CASE_TEMPLATES.map((t) => (
-        <button key={t.id} type="button" disabled={!!busy} onClick={() => void start(t)} title="누르면 이 템플릿으로 새 프로젝트 시작"
-          style={{ width: 250, padding: 0, textAlign: "left", border: "1px solid #c4b5fd", borderRadius: 8, background: "#fff", cursor: "pointer", overflow: "hidden", display: "grid" }}>
-          <video src={`/api/schedule/video?path=${encodeURIComponent(t.video)}`} autoPlay muted loop playsInline preload="metadata"
-            style={{ width: "100%", height: 300, objectFit: "cover", background: "#0f172a", display: "block" }} />
-          <div style={{ padding: "8px 10px", display: "grid", gap: 4, fontSize: 12, lineHeight: 1.45 }}>
-            <b style={{ fontSize: 14, color: KIND_META.template.color }}>{t.icon} {t.name} <small style={{ color: "#94a3b8", fontWeight: 500 }}>제작사례: {t.from}</small></b>
+    <div style={{ display: "grid", gap: 6 }}>
+      <span className="muted">이름 = 형식_분류_번호 · 숏 = 세로, 롱 = 가로 · 번호는 전체에서 하나라 "09번으로 제작" 처럼 번호만 말해도 돼요 · 이름을 누르면 오른쪽에 제작사례 영상</span>
+      {!list.length ? <span className="muted">목록이 없어요. 쇼츠오토를 다시 켜 주세요</span> : null}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {[...list].sort((a, b) => a.no - b.no).map((t) => (
+          <div key={t.code} style={card}>
+            <a href="#" onClick={(e) => { e.preventDefault(); onShow(t); }} title="오른쪽에 제작사례 영상 보기"
+              style={{ fontWeight: 800, color: CAT_C[t.cat] ?? "#0f172a", textDecoration: "underline" }}>{t.code}</a>
+            <b style={{ fontSize: 13 }}>{t.title}</b>
+            <span className="muted">📐 {t.spec}</span>
             <span style={{ color: "#334155" }}>{t.desc}</span>
-            <span style={{ color: "#64748b" }}>📦 필요한 소스: {t.needs}</span>
-            <span style={{ marginTop: 2, fontWeight: 800, color: KIND_META.template.color }}>{busy === t.id ? "만드는 중…" : "＋ 이 템플릿으로 시작"}</span>
+            <span className="muted">📦 {t.needs}</span>
+            {t.engine
+              ? <button type="button" disabled={!!busy} onClick={() => void start(t)} style={{ marginTop: 2, fontSize: 12, fontWeight: 800, color: KIND_META.template.color, background: KIND_META.template.bg, border: `1px solid ${KIND_META.template.color}55`, borderRadius: 5, padding: "2px 6px" }}>{busy === t.code ? "만드는 중…" : "＋ 이 템플릿으로 시작"}</button>
+              : <span style={{ marginTop: 2, fontSize: 11, color: "#94a3b8" }}>자동 틀 준비 전 (제작사례만)</span>}
           </div>
-        </button>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }

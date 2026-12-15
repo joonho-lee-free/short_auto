@@ -28,7 +28,7 @@ class CreateProjectRequest(BaseModel):
     project_title: str = "untitled"
     kind: str = "auto"  # auto | template | shop
     channel: str = ""  # 📺 채널 프리셋 (예: 부산아입니꺼)
-    case_template: str = ""  # 🧩 제작사례 템플릿 (shop_intro | remix | photo_motion) → case/spec.json 준비
+    case_template: str = ""  # 🧩 제작템플릿 번호(09)·이름(04_숏_가게소개)·종류(shop_intro) → case/spec.json 준비
 
 
 class UpdateProjectKindRequest(BaseModel):
