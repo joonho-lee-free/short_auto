@@ -305,6 +305,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 for c in call(cfg, "/commands", {}):
                     try:
                         if c["action"] == "collect": refresh(); msg = gg_done()
+                        elif c["action"] == "stats": from app.sns_daily import post_stats; msg = f"게시물 {len(post_stats(root))}개 숫자 갱신"  # 📊 '조회 지금 확인'
                         elif c["action"] == "edit": msg = edit(c["item"], c.get("memo", ""))
                         elif c["action"] == "publish": msg, link, posted = publish_item(c["item"], c.get("memo", ""))
                         else: msg = merge(c["item"])
@@ -329,6 +330,7 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                                   "markets": json.loads(mk.read_text("utf-8")) if mk.exists() else None,
                                   "channels": json.loads(chf.read_text("utf-8")) if chf.exists() else None,
                                   "targets": pub_targets(), "higgsfield": hf_cached(root), "sns_daily": json.loads(sns.read_text("utf-8")) if sns.exists() else None,
+                                  "sns_posts": json.loads((ops / "sns_posts.json").read_text("utf-8")) if (ops / "sns_posts.json").exists() else None,  # 📊 달력 칸 밑 숫자
                                   "staff": json.loads((ops / "영업" / "직원.json").read_text("utf-8")) if (ops / "영업" / "직원.json").exists() else None}, ensure_ascii=False, sort_keys=True)
                 if raw != last: call(cfg, "", json.loads(raw)); last = raw
                 for iid, v in content.items():  # 완성 영상 미리보기: 바뀐 것만 클라우드 저장소로 바로 올림
