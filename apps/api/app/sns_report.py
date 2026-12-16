@@ -49,6 +49,10 @@ def _fol(h: dict, key: str, d: date) -> int | None:
     x = h.get(d.isoformat(), {}).get(key, {}); return x.get("구독", x.get("팔로워"))
 
 
+def _avg(xs: list, k: str) -> int | None: v = [x[k] for x in xs if x.get(k) is not None]; return round(sum(v) / len(v)) if v else None
+def _keep(x: dict) -> str: return "".join([f' · 3초 유지 {x["keep"]}%' if x.get("keep") is not None else "", f' · 평균 {x["avgs"]}초' if x.get("avgs") is not None else ""])  # 🎬 2026-12-16 대표
+
+
 def _pct(cur, base) -> float | None: return None if cur is None or not base else (cur - base) / base * 100
 
 
@@ -77,7 +81,7 @@ def _agg(root: Path, s: datetime, u: datetime, keys: set) -> tuple:
     for name, key, get in _chans(root, s, u):
         if key not in keys: continue
         xs = _try(get, []); pl = key[:2]
-        per[name] = {"pl": pl, "cnt": len(xs), "v": sum(x["views"] for x in xs), "r": sum(x["reactions"] for x in xs), "c": sum(x["comments"] for x in xs)}
+        per[name] = {"pl": pl, "cnt": len(xs), "v": sum(x["views"] for x in xs), "r": sum(x["reactions"] for x in xs), "c": sum(x["comments"] for x in xs), "keep": _avg(xs, "keep"), "avgs": _avg(xs, "avgs")}
         for x in xs: kinds.setdefault(f"{name.rsplit(' ', 1)[-1]} {x['kind']}", []).append(x["views"]); posts.append({"ch": name, **x})
     return per, kinds, posts
 
@@ -87,7 +91,7 @@ def period_data(root: Path, kind: str, s: date, u: date, ps: date, key: str, tit
     t = lambda d: datetime(d.year, d.month, d.day, tzinfo=KST)
     keys = {k for k, _, _ in _chs(root)}
     cur, ck, cp = _agg(root, t(s), t(u), keys); prev, pk, _ = _agg(root, t(ps), t(s), keys)
-    chans = [{"name": nm, "pl": c["pl"], **{k: c[k] for k in ("cnt", "v", "r", "c")}, "pv": (prev.get(nm) or {}).get("v"), "pcnt": (prev.get(nm) or {}).get("cnt"),
+    chans = [{"name": nm, "pl": c["pl"], **{k: c[k] for k in ("cnt", "v", "r", "c", "keep", "avgs")}, "pkeep": (prev.get(nm) or {}).get("keep"), "pv": (prev.get(nm) or {}).get("v"), "pcnt": (prev.get(nm) or {}).get("cnt"),
               "avg": c["v"] // c["cnt"] if c["cnt"] else 0, "pavg": (prev[nm]["v"] // prev[nm]["cnt"]) if prev.get(nm, {}).get("cnt") else None}
              for nm, c in cur.items() if c["cnt"] or prev.get(nm, {}).get("cnt")]
     kinds = sorted(({"k": k, "avg": sum(v) // len(v), "cnt": len(v), "pavg": sum(pk[k]) // len(pk[k]) if pk.get(k) else None} for k, v in ck.items()), key=lambda x: -x["avg"])
@@ -159,15 +163,15 @@ def html(d: dict) -> str:
             f'<div class="card" style="border-color:{COLOR[c["pl"]]}"><div class="nm">{c["name"]} · {c["unit"]}</div><div class="big">{n(c["cur"])}</div>'
             f'<div>{_d(c["cur"], c["prev"], "그제")} &nbsp; {_d(c["cur"], c["avg7"], "7일 평균")}</div>{_spark(c["series"], COLOR[c["pl"]], d["days"])}'
             f'<div class="sm">{"구독" if c["pl"] == "yt" else "팔로워"} {n(c["fol"])}{" ({:+,})".format(c["fol_d"]) if c["fol_d"] else ""}</div></div>' for c in d["chans"]) + "</div></div>")
-        if d["posts"]: sec.append('<div class="sec"><h2>🔥 어제 올린 글 (조회 순)</h2>' + _rows(d["posts"], lambda x: x["views"], lambda x: f'<small class="na">{x["ch"]} · {x["kind"]}</small><br>{x["title"][:16]}') + "</div>")
+        if d["posts"]: sec.append('<div class="sec"><h2>🔥 어제 올린 글 (조회 순)</h2>' + _rows(d["posts"], lambda x: x["views"], lambda x: f'<small class="na">{x["ch"]} · {x["kind"]}{_keep(x)}</small><br>{x["title"][:16]}') + "</div>")
     else:
         sec.append('<div class="sec"><h2>📊 채널별 조회 (올린 글 합계)</h2><div class="cards">' + "".join(
             f'<div class="card" style="border-color:{COLOR[c["pl"]]}"><div class="nm">{c["name"]}</div><div class="big">{n(c["v"])}</div><div>{_d(c["v"], c["pv"], "전 기간")}</div>'
-            f'<div class="sm">글 {c["cnt"]}개 (전 {n(c["pcnt"])}) · 평균 {n(c["avg"])} {_d(c["avg"], c["pavg"], "")}</div><div class="sm">♥ {n(c["r"])} · 💬 {n(c["c"])}</div></div>' for c in d["chans"]) + "</div></div>")
+            f'<div class="sm">글 {c["cnt"]}개 (전 {n(c["pcnt"])}) · 평균 {n(c["avg"])} {_d(c["avg"], c["pavg"], "")}</div><div class="sm">♥ {n(c["r"])} · 💬 {n(c["c"])}</div>' + (f'<div class="sm">🎬 영상{_keep(c)}' + (f' (전 {c["pkeep"]}%)' if c.get("pkeep") is not None else "") + '</div>' if _keep(c) else "") + '</div>' for c in d["chans"]) + "</div></div>")
         if d["kinds"]: sec.append('<div class="sec"><h2>🧩 형식별 글 1개 평균 조회 (회색 = 전 기간)</h2>' + _rows(d["kinds"], lambda x: x["avg"], lambda x: f'{x["k"]} <small class="na">{x["cnt"]}개</small>', lambda x: x["pavg"]) + "</div>")
-        if d["posts"]: sec.append(f'<div class="sec"><h2>🏆 TOP {len(d["posts"])}</h2>' + _rows(d["posts"], lambda x: x["views"], lambda x: f'<small class="na">{x["at"][5:10]} · {x["ch"]} · {x["kind"]}</small><br>{x["title"][:16]}') + "</div>")
+        if d["posts"]: sec.append(f'<div class="sec"><h2>🏆 TOP {len(d["posts"])}</h2>' + _rows(d["posts"], lambda x: x["views"], lambda x: f'<small class="na">{x["at"][5:10]} · {x["ch"]} · {x["kind"]}{_keep(x)}</small><br>{x["title"][:16]}') + "</div>")
     return (f'<!doctype html><meta charset="utf-8"><style>{CSS}</style><div class="hd"><h1>{d["title"]}</h1><p>부산아입니꺼 · 마음서재 | {d["sub"]}</p></div>'
-            + "".join(sec) + f'<div class="ft">만든 시각 {datetime.now(KST):%Y-%m-%d %H:%M} · 페북 = 하루 게시물 조회, 인스타 = 하루 도달 (메타 기준)</div>')
+            + "".join(sec) + f'<div class="ft">만든 시각 {datetime.now(KST):%Y-%m-%d %H:%M} · 페북 = 하루 게시물 조회, 인스타 = 하루 도달 (메타 기준) · 3초 유지 = 처음 3초를 넘기지 않고 본 비율 (인스타 100−건너뛴 비율, 페북 유지 그래프 3초)</div>')
 
 
 def summary(d: dict) -> str:
@@ -176,7 +180,7 @@ def summary(d: dict) -> str:
         lines = [f'{c["name"]} {n(c["cur"])} (그제 {n(c["prev"])}, 7일 평균 {n(c["avg7"])})' for c in d["chans"]]
         if d["posts"]: lines.append(f'🔥 {d["posts"][0]["ch"]} · {d["posts"][0]["title"][:18]} {n(d["posts"][0]["views"])}')
     else:
-        lines = [f'{c["name"]} 글 {c["cnt"]}개 · 조회 {n(c["v"])} (전 {n(c["pv"])})' for c in d["chans"]]
+        lines = [f'{c["name"]} 글 {c["cnt"]}개 · 조회 {n(c["v"])} (전 {n(c["pv"])}){_keep(c)}' for c in d["chans"]]
         if d["posts"]: lines.append(f'🏆 {d["posts"][0]["ch"]} · {d["posts"][0]["title"][:18]} {n(d["posts"][0]["views"])}')
     rv = d.get("review") or {}
     if rv: lines += [f'🧠 {rv.get("score", "-")}점 · {rv.get("verdict", "")}', *[f"🎯 {x}" for x in rv.get("next", [])[:3]]]

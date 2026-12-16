@@ -2,7 +2,7 @@
 쇼츠오토 발행 기록이 아니라 API 목록을 읽으므로 직접 올린 페북 글도 잡힘. push_loop가 07:30 이후 하루 한 번 부르고,
 바뀐 파일은 같은 루프가 클라우드(sns_daily/{날짜})로 올림 → 08시 아침 요약이 읽음.
 수동 실행: python -m app.sns_daily [YYYY-MM-DD]"""
-import json, os, subprocess, sys
+import json, os, subprocess, sys, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -27,12 +27,19 @@ def _post(kind, title, views, reactions, comments, shares, url, at=""):
 def youtube(root: Path, handle: str, s: str, u: str, n: int = 20) -> list:
     up = yt.api(root, handle, "channels?part=contentDetails&mine=true")["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
     ids = ",".join(i["contentDetails"]["videoId"] for i in yt.api(root, handle, f"playlistItems?part=contentDetails&maxResults={n}&playlistId={up}")["items"])
-    out = []
+    out, avg = [], _try(lambda: _yt_avg(root, handle, ids), {})
     for x in yt.api(root, handle, f"videos?part=snippet,statistics&id={ids}")["items"]:
         if s <= x["snippet"]["publishedAt"] < u:
             st = x["statistics"]
-            out.append(_post("쇼츠", x["snippet"]["title"], st.get("viewCount"), st.get("likeCount"), st.get("commentCount"), 0, "https://youtu.be/" + x["id"], x["snippet"]["publishedAt"]))
+            out.append(_post("쇼츠", x["snippet"]["title"], st.get("viewCount"), st.get("likeCount"), st.get("commentCount"), 0, "https://youtu.be/" + x["id"], x["snippet"]["publishedAt"]) | avg.get(x["id"], {}))
     return out
+
+
+def _yt_avg(root: Path, handle: str, ids: str) -> dict:
+    """🎬 유튜브 영상별 평균 시청 초 (YouTube Analytics API — 구글 클라우드에서 켜야 함, 꺼져 있으면 실패 → 빈 값). 3초 유지는 API에 없음."""
+    q = urllib.parse.urlencode({"ids": "channel==MINE", "startDate": "2025-01-01", "endDate": date.today().isoformat(), "metrics": "averageViewDuration", "dimensions": "video", "filters": "video==" + ids})
+    r = json.load(urllib.request.urlopen(urllib.request.Request("https://youtubeanalytics.googleapis.com/v2/reports?" + q, headers={"Authorization": "Bearer " + yt.access(root, handle)}), timeout=30))
+    return {v: {"avgs": round(sec)} for v, sec in r.get("rows", [])}
 
 
 def facebook(p: dict, s: int, u: int) -> list:
@@ -40,13 +47,15 @@ def facebook(p: dict, s: int, u: int) -> list:
     for x in graph(p["id"] + "/published_posts", t, fields=FB_FIELDS, since=s, until=u, limit=100).get("data", []):
         a = ((x.get("attachments") or {}).get("data") or [{}])[0]
         views = _try(lambda: graph(x["id"] + "/insights", t, metric="post_media_view")["data"][0]["values"][0]["value"], 0)
-        kind = {"photo": "사진", "album": "사진", "link": "링크"}.get(a.get("media_type"), "글" if not a else "사진")
+        kind, ret = {"photo": "사진", "album": "사진", "link": "링크"}.get(a.get("media_type"), "글" if not a else "사진"), {}
         if a.get("media_type") == "video":
             vi = _try(lambda: {m["name"]: m["values"][0]["value"] for m in graph(a["target"]["id"] + "/video_insights", t)["data"]}, {})
             kind = "릴스" if "fb_reels_total_plays" in vi else "영상"
             views = max(views, vi.get("fb_reels_total_plays") or vi.get("total_video_views") or 0)
+            g = vi.get("post_video_retention_graph") or {}  # 🎬 초별 남은 비율 → 3초 지점 (2026-12-16 대표: 시청 유지율)
+            if g: ret = {"keep": round(g.get("3", 0) * 100), "avgs": round((vi.get("post_video_avg_time_watched") or 0) / 1000)}
         out.append(_post(kind, x.get("message"), views, x["reactions"]["summary"]["total_count"], x["comments"]["summary"]["total_count"],
-                         (x.get("shares") or {}).get("count"), x.get("permalink_url"), x["created_time"]) | {"ids": [x["id"], (a.get("target") or {}).get("id", "")]})  # 발행 링크(/{글id}·/reel/{영상id})와 짝짓기용
+                         (x.get("shares") or {}).get("count"), x.get("permalink_url"), x["created_time"]) | {"ids": [x["id"], (a.get("target") or {}).get("id", "")]} | ret)  # 발행 링크(/{글id}·/reel/{영상id})와 짝짓기용
     return out
 
 
@@ -56,8 +65,10 @@ def instagram(p: dict, s: str, u: str, n: int = 25) -> list:
         if not s <= x["timestamp"] < u: continue
         m = _try(lambda: {d["name"]: d["values"][0]["value"] for d in graph(x["id"] + "/insights", t, metric="views,reach,shares,saved")["data"]}, {})
         kind = "릴스" if x.get("media_product_type") == "REELS" else {"CAROUSEL_ALBUM": "슬라이드", "VIDEO": "영상"}.get(x["media_type"], "사진")
+        q = _try(lambda: {d["name"]: d["values"][0]["value"] for d in graph(x["id"] + "/insights", t, metric="reels_skip_rate,ig_reels_avg_watch_time")["data"]}, {}) if kind == "릴스" else {}
+        ret = {"keep": round(100 - q["reels_skip_rate"]), "avgs": round((q.get("ig_reels_avg_watch_time") or 0) / 1000)} if "reels_skip_rate" in q else {}  # 🎬 3초 유지 = 100 − 처음 3초에 넘긴 비율
         out.append({**_post(kind, x.get("caption"), m.get("views") or m.get("reach"), x.get("like_count"), x.get("comments_count"), m.get("shares"), x.get("permalink"), x["timestamp"]),
-                    "reach": m.get("reach", 0), "saved": m.get("saved", 0)})
+                    "reach": m.get("reach", 0), "saved": m.get("saved", 0), **ret})
     return out
 
 
