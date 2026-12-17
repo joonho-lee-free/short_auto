@@ -179,28 +179,35 @@ const Scene: React.FC<{ s: Slide; len: number }> = ({ s, len }) => {
           </div>
         </div>
       );
-    case "page": { // 실제 페이지 화면 + 팔로워 배지 + 폰 영상 + 플랫폼 연결 (제작사례 '함께 알립니다')
-      const chips = s.chips || [], cv = sp(len * 0.45);
+    case "page": { // 제작사례 '함께 알립니다' 구도 그대로 (대표 12/17: 이 구도가 이해 잘 됨): 왼쪽 실제 페이스북 화면 + '팔로워 12만명' 강조
+      // → 가운데 폰(영상) → 오른쪽 유튜브·릴스 동시 업로드. media = [페이스북 화면(대문_2026-12/fb_page.png, 932×1150), 폰 영상]
+      const draw = (d: number) => interpolate(f, [d, d + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+      const bv = sp(len * 0.22, { damping: 9, stiffness: 180 }), l1 = draw(22), l2 = draw(len * 0.42), yv = sp(len * 0.42 + 6), rv = sp(len * 0.42 + 14);
+      const line = (x1: number, y1: number, x2: number, y2: number, c: string, p: number) =>
+        <line x1={x1} y1={y1} x2={x1 + (x2 - x1) * p} y2={y1 + (y2 - y1) * p} stroke={c} strokeWidth={5} strokeLinecap="round" style={{ filter: `drop-shadow(0 0 8px ${c})` }} />;
+      const box = (t: React.ReactNode, sub: string, c: string, top: number, v: number) => (
+        <div style={{ ...up(v, 40), position: "absolute", left: 1262, top, width: 518, height: 198, borderRadius: 24, border: `3px solid ${c}`, background: `${c}22`, boxShadow: `0 0 40px ${c}33`, display: "grid", placeContent: "center", textAlign: "center" }}>
+          <div style={{ fontSize: 66, fontWeight: 900, color: INK, display: "flex", alignItems: "center", gap: 18, justifyContent: "center" }}>{t}</div>
+          <div style={{ fontSize: 30, fontWeight: 700, color: "#d6dcef", marginTop: 6 }}>{sub}</div>
+        </div>
+      );
       return (
-        <div style={{ width: 1720 }}>
-          <Head s={s} size={74} />
-          <div style={{ display: "flex", alignItems: "center", gap: m[2] ? 60 : 90, marginTop: 40, position: "relative", justifyContent: "center" }}>
-            <div style={{ ...up(sp(8), 50), position: "relative" }}>
-              <div style={{ fontSize: 30, fontWeight: 800, color: "#6fa8ff", textAlign: "center", marginBottom: 14 }}>실제 페이스북 페이지 화면</div>
-              <div style={{ width: 470, height: 580, borderRadius: 24, overflow: "hidden", border: "5px solid #2f7bff", boxShadow: "0 0 50px #2f7bff88" }}><Media name={m[0]} /></div>
-              {s.badge ? <div style={{ position: "absolute", left: 60, bottom: -40, fontSize: 48, fontWeight: 900, color: "#111", background: "#fff", border: `5px solid ${Y}`, borderRadius: 18, padding: "12px 30px", transform: `scale(${sp(len * 0.25, { damping: 9, stiffness: 180 })})`, boxShadow: "0 14px 30px #0008" }}>{s.badge}</div> : null}
-            </div>
-            <div style={{ width: 120 * cv, height: 5, background: G, boxShadow: `0 0 12px ${G}` }} />
-            <Phone name={m[1]} w={300} v={sp(16)} />
-            <div style={{ display: "grid", gap: 30 }}>
-              {chips.map((c, i) => m[i + 2] ? ( // 채널 실제 화면 카드 (유튜브 · 인스타)
-                <div key={i} style={{ ...up(sp(len * 0.4 + i * 8), 30), width: 380 }}>
-                  <div style={{ fontSize: 30, fontWeight: 900, color: i ? "#e07bff" : HOT, marginBottom: 8 }}>{c}</div>
-                  <div style={{ height: i ? 230 : 270, borderRadius: 16, overflow: "hidden", border: `4px solid ${i ? "#c45cff" : HOT}`, boxShadow: `0 0 30px ${i ? "#c45cff66" : "#ff5c7a66"}` }}><Media name={m[i + 2]} style={{ objectPosition: "top" }} /></div>
-                </div>
-              ) : <div key={i} style={{ ...up(sp(len * 0.45 + i * 8), 30), fontSize: 46, fontWeight: 900, color: INK, padding: "22px 40px", borderRadius: 18, border: `3px solid ${i ? "#c45cff" : HOT}`, background: i ? "#c45cff1f" : "#ff5c7a1f" }}>{c}</div>)}
+        <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080 }}>
+          <div style={{ position: "absolute", left: 0, right: 0, top: 66 }}><Head s={s} size={62} /></div>
+          <svg width={1920} height={1080} style={{ position: "absolute", left: 0, top: 0 }}>
+            {line(640, 520, 826, 545, G, l1)}{line(1162, 485, 1262, 452, "#ff4d5e", l2)}{line(1162, 645, 1262, 685, "#d94fc0", l2)}
+          </svg>
+          <div style={{ ...up(sp(6), 50), position: "absolute", left: 92, top: 192 }}>
+            <div style={{ fontSize: 28, fontWeight: 800, color: "#6fa8ff", textAlign: "center", marginBottom: 14 }}>실제 페이스북 페이지 화면</div>
+            <div style={{ position: "relative", width: 536, height: 662, borderRadius: 26, overflow: "hidden", border: "5px solid #2f7bff", boxShadow: "0 0 50px #2f7bff99", background: "#fff" }}>
+              <Media name={m[0]} />
+              <div style={{ position: "absolute", left: 158, top: 594, width: 166, height: 44, borderRadius: 8, border: `4px solid ${Y}`, opacity: bv, boxShadow: `0 0 16px ${Y}` }} />
             </div>
           </div>
+          {s.badge ? <div style={{ position: "absolute", left: 352, top: 792, fontSize: 62, fontWeight: 900, color: "#111", background: "#fff", border: `6px solid ${Y}`, borderRadius: 22, padding: "20px 38px", whiteSpace: "nowrap", transform: `scale(${bv})`, transformOrigin: "30% 50%", boxShadow: `0 0 40px ${Y}88, 0 16px 34px #0009` }}>{s.badge}</div> : null}
+          <div style={{ position: "absolute", left: 822, top: 190 }}><Phone name={m[1]} w={340} v={sp(14)} /></div>
+          {box(<><div style={{ width: 0, height: 0, borderLeft: "48px solid #fff", borderTop: "30px solid transparent", borderBottom: "30px solid transparent" }} />유튜브</>, "쇼츠 동시 업로드", "#ff4d5e", 270, yv)}
+          {box(<><div style={{ width: 58, height: 58, borderRadius: 29, border: "6px solid #fff", display: "grid", placeItems: "center" }}><div style={{ width: 24, height: 24, borderRadius: 12, border: "6px solid #fff" }} /></div>릴스</>, "인스타그램 동시 업로드", "#d94fc0", 660, rv)}
         </div>
       );
     }
@@ -253,7 +260,7 @@ const Caption: React.FC<{ s: Slide; len: number }> = ({ s, len }) => {
   const { f, fps } = useK();
   const text = s.caption || s.nar || "";
   if (!text) return null;
-  const parts = text.split(/(?<=[,.?!])\s+/).reduce<string[]>((a, p) => (a.length && (a[a.length - 1] + p).length < 26 ? [...a.slice(0, -1), a[a.length - 1] + " " + p] : [...a, p]), []);
+  const parts = text.includes("|") ? text.split("|").map((p) => p.trim()) : text.split(/(?<=[,.?!])\s+/).reduce<string[]>((a, p) => (a.length && (a[a.length - 1] + p).length < 26 ? [...a.slice(0, -1), a[a.length - 1] + " " + p] : [...a, p]), []);
   const total = (s.narSec || len / fps - 0.9) * fps, start = 0.35 * fps, chars = parts.reduce((a, p) => a + p.length, 0);
   let acc = start, cur = parts[parts.length - 1];
   for (const p of parts) { const d = (p.length / chars) * total; if (f < acc + d) { cur = p; break; } acc += d; }
