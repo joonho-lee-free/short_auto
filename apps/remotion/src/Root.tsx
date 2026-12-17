@@ -2,6 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import { ShortsComposition } from "./ShortsComposition";
 import { CardsOverlay } from "./MotionCards";
+import { PptMotion, pptFrames } from "./PptMotion";
 import type { ShortsProps } from "./types";
 
 export const RemotionRoot: React.FC = () => {
@@ -53,6 +54,17 @@ export const RemotionRoot: React.FC = () => {
           height: props.height || 1920,
           props,
         })}
+      />
+      {/* 🎞️ PPT 모션그래픽 (가로, 공공 입찰 샘플과 같은 모양). 내용은 slides 만 바꿈 */}
+      <Composition
+        id="PptMotion"
+        component={PptMotion as any}
+        durationInFrames={30 * 10}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={{ slides: [], label: "" }}
+        calculateMetadata={async ({ props }: any) => ({ durationInFrames: Math.max(30, pptFrames(props.slides || [], 30)), props })}
       />
     </>
   );

@@ -57,6 +57,11 @@ async function main() {
     bgmSrc: stageMediaFile(rawProps.bgmSrc, "bgm"),
   };
 
+  // 🎞️ 장면 자료(영상·사진): assets [{path, name}] → public/<name> (PptMotion 등)
+  for (const a of rawProps.assets || []) {
+    if (a?.path && a?.name && fs.existsSync(a.path)) fs.copyFileSync(a.path, path.join(stagedPublicDir, a.name));
+  }
+
   // 🔤 프로젝트 폰트 폴더(short_auto/fonts)의 자막 글꼴을 public/fonts 로 복사 (컴포지션이 @font-face 로 불러옴)
   const faces = rawProps.fontFaces || rawProps.subtitleStyle?.fontFaces || [];
   const fontsDir = rawProps.fontsDir || rawProps.subtitleStyle?.fontsDir;
