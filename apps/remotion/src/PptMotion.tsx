@@ -184,7 +184,7 @@ const Scene: React.FC<{ s: Slide; len: number }> = ({ s, len }) => {
       return (
         <div style={{ width: 1720 }}>
           <Head s={s} size={74} />
-          <div style={{ display: "flex", alignItems: "center", gap: 90, marginTop: 40, position: "relative" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: m[2] ? 60 : 90, marginTop: 40, position: "relative", justifyContent: "center" }}>
             <div style={{ ...up(sp(8), 50), position: "relative" }}>
               <div style={{ fontSize: 30, fontWeight: 800, color: "#6fa8ff", textAlign: "center", marginBottom: 14 }}>실제 페이스북 페이지 화면</div>
               <div style={{ width: 470, height: 580, borderRadius: 24, overflow: "hidden", border: "5px solid #2f7bff", boxShadow: "0 0 50px #2f7bff88" }}><Media name={m[0]} /></div>
@@ -193,7 +193,12 @@ const Scene: React.FC<{ s: Slide; len: number }> = ({ s, len }) => {
             <div style={{ width: 120 * cv, height: 5, background: G, boxShadow: `0 0 12px ${G}` }} />
             <Phone name={m[1]} w={300} v={sp(16)} />
             <div style={{ display: "grid", gap: 30 }}>
-              {chips.map((c, i) => <div key={i} style={{ ...up(sp(len * 0.45 + i * 8), 30), fontSize: 46, fontWeight: 900, color: INK, padding: "22px 40px", borderRadius: 18, border: `3px solid ${i ? "#c45cff" : HOT}`, background: i ? "#c45cff1f" : "#ff5c7a1f" }}>{c}</div>)}
+              {chips.map((c, i) => m[i + 2] ? ( // 채널 실제 화면 카드 (유튜브 · 인스타)
+                <div key={i} style={{ ...up(sp(len * 0.4 + i * 8), 30), width: 380 }}>
+                  <div style={{ fontSize: 30, fontWeight: 900, color: i ? "#e07bff" : HOT, marginBottom: 8 }}>{c}</div>
+                  <div style={{ height: i ? 230 : 270, borderRadius: 16, overflow: "hidden", border: `4px solid ${i ? "#c45cff" : HOT}`, boxShadow: `0 0 30px ${i ? "#c45cff66" : "#ff5c7a66"}` }}><Media name={m[i + 2]} style={{ objectPosition: "top" }} /></div>
+                </div>
+              ) : <div key={i} style={{ ...up(sp(len * 0.45 + i * 8), 30), fontSize: 46, fontWeight: 900, color: INK, padding: "22px 40px", borderRadius: 18, border: `3px solid ${i ? "#c45cff" : HOT}`, background: i ? "#c45cff1f" : "#ff5c7a1f" }}>{c}</div>)}
             </div>
           </div>
         </div>

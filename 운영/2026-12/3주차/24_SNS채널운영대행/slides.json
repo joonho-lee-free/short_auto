@@ -32,7 +32,7 @@
     { "type": "equation", "sec": 5, "tag": "안심하고", "tone": "ok", "left": "담당자\n승인", "right": "게시", "sub": "확인하지 않은 글은 {절대 올라가지 않습니다}",
       "nar": "모든 글과 영상은, 담당자가 승인한 뒤에만 올라갑니다." },
     { "type": "page", "sec": 7, "title": "만들고 끝이 아닙니다, {함께 알립니다}", "badge": "팔로워 12만명", "chips": [ "▶ 유튜브", "◎ 인스타 릴스" ],
-      "media": [ { "src": "assets/fb_page.png" }, { "src": "운영/2026-12/1주차/3_깡통시장3개/final.mp4", "from": 24, "dur": 10 } ],
+      "media": [ { "src": "assets/channels/부산아입니꺼/대문_2026-12/fb_page.png" }, { "src": "운영/2026-12/1주차/3_깡통시장3개/final.mp4", "from": 24, "dur": 10 }, { "src": "assets/channels/부산아입니꺼/대문_2026-12/yt_page.png" }, { "src": "assets/channels/부산아입니꺼/대문_2026-12/ig_page.png" } ],
       "nar": "만들고 끝이 아닙니다. 팔로워 12만 명의 부산아입니꺼 페이지와 유튜브, 인스타그램에도 함께 알립니다." },
     { "type": "reports", "sec": 6, "title": "성과는 {숫자}로 보고합니다",
       "media": [ { "src": "assets/report_weekly.webp" }, { "src": "assets/report_monthly.webp" } ],
