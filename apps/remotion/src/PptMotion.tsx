@@ -24,6 +24,13 @@ export interface Slide {
 }
 export interface PptProps { slides: Slide[]; label?: string; fontFaces?: { family: string; weight: number; file: string }[] }
 
+// 진짜 플랫폼 마크 (gilbarbara/logos, CC0 — src/brand/icons-credits.json) + 우리 페이지 실제 쇼츠 썸네일 (12/18 대표: page 장면)
+import ytLogo from "./brand/youtube.svg";
+import igLogo from "./brand/instagram.svg";
+import th1 from "./brand/c_hohojung.jpg";
+import th2 from "./brand/c_gukbap.jpg";
+import th3 from "./brand/c_quiz.jpg";
+
 const FONT = 'Pretendard, "Malgun Gothic", sans-serif';
 const G = "#2ee6a8", HOT = "#ff5c7a", Y = "#ffd54a", INK = "#f2f6ff", MUTE = "#9aa6c4";
 const TONE = { hot: HOT, ok: G, proof: Y };
@@ -197,17 +204,26 @@ const Scene: React.FC<{ s: Slide; len: number }> = ({ s, len }) => {
           <svg width={1920} height={1080} style={{ position: "absolute", left: 0, top: 0 }}>
             {line(640, 520, 826, 545, G, l1)}{line(1162, 485, 1262, 452, "#ff4d5e", l2)}{line(1162, 645, 1262, 685, "#d94fc0", l2)}
           </svg>
-          <div style={{ ...up(sp(6), 50), position: "absolute", left: 92, top: 192 }}>
-            <div style={{ fontSize: 28, fontWeight: 800, color: "#6fa8ff", textAlign: "center", marginBottom: 14 }}>실제 페이스북 페이지 화면</div>
-            <div style={{ position: "relative", width: 536, height: 662, borderRadius: 26, overflow: "hidden", border: "5px solid #2f7bff", boxShadow: "0 0 50px #2f7bff99", background: "#fff" }}>
-              <Media name={m[0]} />
-              <div style={{ position: "absolute", left: 158, top: 594, width: 166, height: 44, borderRadius: 8, border: `4px solid ${Y}`, opacity: bv, boxShadow: `0 0 16px ${Y}` }} />
+          {/* 12/18 대표: 페이스북 화면도 가운데 폰과 같은 크기의 휴대폰 틀에 (위 = 실제 페이지 화면, 아래 = 우리 실제 쇼츠 썸네일) */}
+          <div style={{ ...up(sp(6), 50), position: "absolute", left: 300, top: 190 }}>
+            <div style={{ position: "absolute", left: 0, right: 0, top: -46, fontSize: 28, fontWeight: 800, color: "#6fa8ff", textAlign: "center", whiteSpace: "nowrap" }}>실제 페이스북 페이지 화면</div>
+            <div style={{ width: 340, height: 663, borderRadius: 41, background: "#1a1f2e", padding: 13.6, boxShadow: "0 30px 60px #0009, 0 0 0 3px #2f7bff, 0 0 50px #2f7bff88" }}>
+              <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 29, overflow: "hidden", background: "#fff" }}>
+                <Media name={m[0]} style={{ height: "auto", display: "block" }} />
+                <div style={{ display: "flex", gap: 16, padding: "10px 14px 8px", fontSize: 17, fontWeight: 800, color: "#65676b", borderTop: "1px solid #e4e6eb" }}>
+                  <span>게시물</span><span style={{ color: "#1877f2", borderBottom: "3px solid #1877f2", paddingBottom: 4 }}>릴스</span><span>사진</span>
+                </div>
+                <div style={{ display: "flex", gap: 3, padding: "0 3px" }}>
+                  {[th1, th2, th3].map((t, i) => <Img key={i} src={t} style={{ width: "33.3%", aspectRatio: "9 / 16", objectFit: "cover", borderRadius: 4 }} />)}
+                </div>
+                <div style={{ position: "absolute", left: 90, top: 345, width: 178, height: 32, borderRadius: 7, border: `4px solid ${Y}`, opacity: bv, boxShadow: `0 0 16px ${Y}` }} />
+              </div>
             </div>
           </div>
-          {s.badge ? <div style={{ position: "absolute", left: 352, top: 792, fontSize: 62, fontWeight: 900, color: "#111", background: "#fff", border: `6px solid ${Y}`, borderRadius: 22, padding: "20px 38px", whiteSpace: "nowrap", transform: `scale(${bv})`, transformOrigin: "30% 50%", boxShadow: `0 0 40px ${Y}88, 0 16px 34px #0009` }}>{s.badge}</div> : null}
+          {s.badge ? <div style={{ position: "absolute", left: 150, top: 640, fontSize: 58, fontWeight: 900, color: "#111", background: "#fff", border: `6px solid ${Y}`, borderRadius: 22, padding: "18px 34px", whiteSpace: "nowrap", transform: `scale(${bv})`, transformOrigin: "30% 50%", boxShadow: `0 0 40px ${Y}88, 0 16px 34px #0009` }}>{s.badge}</div> : null}
           <div style={{ position: "absolute", left: 822, top: 190 }}><Phone name={m[1]} w={340} v={sp(14)} /></div>
-          {box(<><div style={{ width: 0, height: 0, borderLeft: "48px solid #fff", borderTop: "30px solid transparent", borderBottom: "30px solid transparent" }} />유튜브</>, "쇼츠 동시 업로드", "#ff4d5e", 270, yv)}
-          {box(<><div style={{ width: 58, height: 58, borderRadius: 29, border: "6px solid #fff", display: "grid", placeItems: "center" }}><div style={{ width: 24, height: 24, borderRadius: 12, border: "6px solid #fff" }} /></div>릴스</>, "인스타그램 동시 업로드", "#d94fc0", 660, rv)}
+          {box(<><Img src={ytLogo} style={{ height: 62 }} />유튜브</>, "쇼츠 동시 업로드", "#ff4d5e", 270, yv)}
+          {box(<><Img src={igLogo} style={{ height: 66 }} />릴스</>, "인스타그램 동시 업로드", "#d94fc0", 660, rv)}
         </div>
       );
     }
@@ -271,6 +287,22 @@ const Caption: React.FC<{ s: Slide; len: number }> = ({ s, len }) => {
   );
 };
 
+// 12/18 대표: 오른쪽 위 라벨이 "busanlocal" 이면 홈페이지 로고(흰 busan + 주황 local)에 글리치 — 평소엔 옅은 색 번짐, 약 1.5초마다 짧게 흔들림
+const GlitchLogo: React.FC = () => {
+  const f = useCurrentFrame(), t = f % 45, on = t < 5, j = on ? [3, -5, 4, -2, 0][t] : 0;
+  const word = (dx: number, c?: string) => <><span style={{ color: c ?? "#fff" }}>busan</span><span style={{ color: c ?? "#ff7a2f" }}>local</span></>;
+  const layer = (dx: number, c: string, clip: string) => <div style={{ position: "absolute", left: dx, top: 0, opacity: 0.8, clipPath: clip, mixBlendMode: "screen" }}>{word(dx, c)}</div>;
+  return (
+    <div style={{ position: "absolute", right: 60, top: 34, fontSize: 40, fontWeight: 900, letterSpacing: "-0.02em", transform: `translateX(${j}px) skewX(${on ? j * 2 : 0}deg)` }}>
+      <div style={{ position: "relative" }}>
+        {layer(on ? -6 : -2, "#00e5ff", on ? "inset(0 0 52% 0)" : "inset(0)")}
+        {layer(on ? 6 : 2, "#ff2d6f", on ? "inset(48% 0 0 0)" : "inset(0)")}
+        <div style={{ position: "relative" }}>{word(0)}</div>
+      </div>
+    </div>
+  );
+};
+
 const Frame: React.FC<{ s: Slide; len: number; label?: string }> = ({ s, len, label }) => {
   const f = useCurrentFrame();
   const fade = interpolate(f, [0, 8, len - 8, len], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
@@ -279,7 +311,7 @@ const Frame: React.FC<{ s: Slide; len: number; label?: string }> = ({ s, len, la
     <AbsoluteFill style={{ fontFamily: FONT, opacity: fade }}>
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingBottom: 70, paddingTop: s.tag ? 40 : 0 }}><Scene s={s} len={len} /></AbsoluteFill>
       {s.tag ? <div style={{ position: "absolute", left: 80, top: 56, fontSize: 28, fontWeight: 800, color: tc === Y ? "#2a2000" : "#fff", background: tc === Y ? Y : tc === HOT ? HOT : "#11a77a", padding: "8px 22px", borderRadius: 99 }}>{s.tag}</div> : null}
-      {label ? <div style={{ position: "absolute", right: 60, top: 40, fontSize: 28, fontWeight: 800, color: "#cfd8ee" }}><Rich t={label} /></div> : null}
+      {label === "busanlocal" ? <GlitchLogo /> : label ? <div style={{ position: "absolute", right: 60, top: 40, fontSize: 28, fontWeight: 800, color: "#cfd8ee" }}><Rich t={label} /></div> : null}
       <Caption s={s} len={len} />
     </AbsoluteFill>
   );
