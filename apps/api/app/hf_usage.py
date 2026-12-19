@@ -14,7 +14,11 @@ def _hf(*args: str) -> dict:
 
 def collect(root: Path) -> dict:
     st = _hf("account", "status")
-    tx = _hf("account", "transactions", "--size", "100").get("items", [])
+    tx, cur = [], ""  # 구독 지급(grant)이 나올 때까지 100개씩 넘겨 읽음 (MCP로 많이 쓴 날도 이번 달 사용이 빠지지 않게)
+    for _ in range(20):
+        page = _hf("account", "transactions", "--size", "100", *(["--cursor", cur] if cur else []))
+        tx += page.get("items", []); cur = page.get("cursor") or ""
+        if not cur or not page.get("items") or any(t["action"] == "grant" for t in page["items"]): break
     since = next((t["created_at"] for t in tx if t["action"] == "grant"), "")  # 마지막 구독 크레딧 지급 = 이번 달 시작
     spent = [t for t in tx if t["action"] == "spend" and t["created_at"] >= since]
     from datetime import datetime, timedelta, timezone

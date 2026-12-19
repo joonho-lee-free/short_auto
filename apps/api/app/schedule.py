@@ -56,14 +56,22 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 if pub.is_file():
                     try: out[iid]["pub"] = json.loads(pub.read_text("utf-8"))
                     except Exception as e: print("발행.json 읽기 실패:", e)
-                    photo = str((out[iid].get("pub", {}).get("fb") or {}).get("photo") or "")  # 📝 페북 질문 글: 사진 주소 + 글 → 영상 없이 승인 대기
-                    if photo.startswith("https://") and not videos: out[iid].update(photo=photo, status="승인 대기")
+                    fb = out[iid].get("pub", {}).get("fb") or {}  # 📝 페북 사진 글: photo 1장 또는 photos [{url, caption}] 여러 장(🧩 09 모음zip 앨범) → 영상 없이 승인 대기
+                    photos = [x for x in (fb.get("photos") or []) if str(x.get("url", "")).startswith("https://") or x.get("fbid")]
+                    photo = photos[0]["url"] if photos else str(fb.get("photo") or "")
+                    if photo.startswith("https://") and not videos: out[iid].update(photo=photo, photos=photos, status="승인 대기")
+                    elif fb.get("text") and not videos: out[iid].update(text=True, status="승인 대기")  # 📝 T 텍스트 글 (사진 없음, 페북만)
+        try:  # 🧩 제작템플릿 제작사례: 그 항목에 템플릿 정보(tpl)를 붙임 → 대시보드(서버 PC·클라우드) 템플릿 칸
+            from app.production.case_template import catalog
+            for t in catalog():
+                if "content:" + t["folder"] in out: out["content:" + t["folder"]]["tpl"] = t
+        except Exception as e: print("제작템플릿 목록 읽기 실패:", e)
         return out
 
     gonggo_file = ops / "공공" / "공고.json"
     cache: dict = {}
 
-    def gonggo() -> dict:  # app/gonggo.py 가 모은 공고·계약 → 공공·나라장터 갈래 (6시간마다 자동 수집)
+    def gonggo() -> dict:  # app/gonggo.py 가 모은 공고·계약 → 공공·나라장터 갈래 (매일 아침 자동 수집)
         d = json.loads(gonggo_file.read_text("utf-8")) if gonggo_file.exists() else {}
         return {k: {"status": "계획", **v, "lane": "공공·나라장터", "auto": True} for k, v in d.get("items", {}).items() if not v.get("hide")}
 
@@ -85,7 +93,13 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         bad = [k for k, v in st.items() if "정상" not in str(v) and k != "숨김"]
         return f"{n}건 받았어요" + (f" · 문제: {', '.join(bad)}" if bad else " · 모든 출처 정상")
 
-    # 공고 수집은 자동 없이 '공고 지금 받기' 버튼으로만 (2026-12-11 대표 지시). 공공 사이트가 클라우드 접속을 막아서 수집은 서버 PC가 맡음
+    # 공고 수집: 매일 아침 07시 이후 하루 한 번 자동 + 필요하면 '공고 지금 받기' 버튼 (2026-12-15 대표 지시). 공공 사이트가 클라우드 접속을 막아서 수집은 서버 PC가 맡음
+    def morning():  # 오늘 아직 안 받았으면 받음 → 서버를 늦게 켜도 그날 한 번은 받고, 버튼으로 이미 받았으면 건너뜀
+        while True:
+            if time.localtime().tm_hour >= 7 and (not gonggo_file.exists() or date.fromtimestamp(gonggo_file.stat().st_mtime) < date.today()):
+                refresh()
+            time.sleep(600)
+    if "PYTEST_CURRENT_TEST" not in os.environ: threading.Thread(target=morning, daemon=True).start()
 
     @r.get("/gonggo")
     def gonggo_status():
@@ -189,9 +203,9 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
                 "scenes": [{"n": i, "img": url(i) if pic(i) else "", "voice": has(i, "voice.wav"), "video": has(i, "video.mp4")} for i in ids]}
 
     def add_ending(src: Path, dst: Path):
-        """🎬 완성 영상 = 합친 본편 + 공통 엔딩(assets/ending, 사진 착착 + 구독·좋아요). iPad에서도 재생되게 H.264/yuv420p/AAC로 만듦.
+        """🎬 완성 영상 = 합친 본편 + 채널 엔딩(assets/channels/부산아입니꺼/ending.mp4, 제보 문구 포함). iPad에서도 재생되게 H.264/yuv420p/AAC로 만듦.
         엔딩 파일이 없거나 ffmpeg가 실패하면 예전처럼 본편만 복사."""
-        end = root / "assets" / "ending" / "부산아입니꺼_엔딩_사진낙하.mp4"
+        end = root / "assets" / "channels" / "부산아입니꺼" / "ending.mp4"
         if not end.is_file(): shutil.copy2(src, dst); return
         dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(src)],
                                    capture_output=True, text=True).stdout.strip() or 0)
@@ -220,9 +234,9 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
         """🚀 승인·발행: memo = {"to", "title", "desc", "comment", "privacy"} → (결과 글, 첫 성공 링크)"""
         from app.publish import publish
         v, o = scan()[iid], json.loads(memo or "{}")
-        if not (v.get("video") or v.get("photo")): raise RuntimeError("완성 영상이 없어요")
+        if not (v.get("video") or v.get("photo") or v.get("text")): raise RuntimeError("완성 영상이 없어요")
         notes: dict = {}
-        res = publish(root, v.get("video") or v["photo"], o.get("to") or [], o.get("title", ""), o.get("desc", ""), o.get("comment", ""), o.get("privacy") or "public", o.get("per"), notes)
+        res = publish(root, v.get("video") or v.get("photos") or v.get("photo") or [], o.get("to") or [], o.get("title", ""), o.get("desc", ""), o.get("comment", ""), o.get("privacy") or "public", o.get("per"), notes)
         names = {t["key"]: t["name"] for t in pub_targets()}
         ok = [u for u in res.values() if not u.startswith("실패")]
         msg = "\n".join(f"{names.get(k, k)}: {u}" + (f"\n  ↳ {notes[k]}" if notes.get(k) else "") for k, u in res.items())
@@ -269,7 +283,9 @@ def create_schedule_router(root: Path, outputs: Path | None = None) -> APIRouter
             if not pid: raise RuntimeError("이 콘텐츠의 쇼츠오토 프로젝트를 못 찾았어요")
             urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:8010/api/projects/{urllib.parse.quote(pid)}/production/merge-all", b"", method="POST"), timeout=1800).read()
             merged = outputs / pid / "scenes" / "all_scenes_merged.mp4"
-            if channel_of(folder) == "부산아입니꺼": add_ending(merged, root / folder / "final.mp4")
+            fin = outputs / pid / "finish.json"  # 채널 프리셋 프로젝트는 합치기가 이미 엔딩을 붙임 → 두 번 안 붙이기
+            has_end = fin.is_file() and json.loads(fin.read_text(encoding="utf-8")).get("ending")
+            if channel_of(folder) == "부산아입니꺼" and not has_end: add_ending(merged, root / folder / "final.mp4")
             else: shutil.copy2(merged, root / folder / "final.mp4")  # 마음서재 등: 채널 마무리(finish.json BGM 등)는 합치기에서 이미 들어감, 부산아입니꺼 엔딩 안 붙임
             return f"완성 영상을 새로 만들었어요 ({pid})"
         def edit(iid: str, memo: str) -> str:  # 수정 요청: 서버 PC의 Claude(명령줄)가 메모대로 고친 뒤 다시 합침

@@ -966,6 +966,7 @@ th .col-rs:hover { background: #93c5fd; }
 
 @media (max-width: 760px) { .org-cards { gap: 4px !important; } .org-cards > div { width: calc((100% - 8px) / 3) !important; padding: 4px 5px !important; font-size: 11px; overflow: hidden; } .org-cards > div > div:nth-child(2) { font-size: 12px !important; } .org-cards > div > div:nth-child(3) { flex-direction: column; font-size: 10px !important; } .org-cards > div * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 .sch-grid .sch-chip.posted { background: #dcfce7 !important; border-radius: 4px; }  /* 발행한 콘텐츠: 연두 바탕 */
+.sch-grid .sch-chip.mine { background: #fde68a !important; border-radius: 4px; font-weight: 800; }  /* 대표가 직접 추가한 일정: 노란 바탕 (2026-12-16) */
 
 /* 📱 폰 달력 상태 표시 (2026-12-11 대표): 상태 아이콘을 맨 앞에 크게, 상태별 왼쪽 띠, 날짜 누르면 그날 목록 */
 .sch-st { display: none; }

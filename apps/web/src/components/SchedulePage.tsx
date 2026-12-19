@@ -2,9 +2,11 @@
 import { useEffect, useState } from "react";
 import { SalesPanel } from "./SalesPanel";
 import { BidTable, Rivals } from "./BidTable";
+import { CaseTemplates, type CaseTemplate } from "./ProjectDashboard";
 
 type Item = {
   id: string; title: string; lane: string; date: string; status: string; memo?: string; folder?: string;
+  tpl?: CaseTemplate;  // 🧩 제작템플릿 제작사례면 그 템플릿 (catalog.json)
   posted?: Record<string, string>; credits?: string; link?: string; views?: string; video?: string; deadline?: boolean; repeat?: boolean; done?: string[]; auto?: boolean; src?: string; fit?: string; card?: string;
 };
 export type Sum = { facts: string[][]; tasks: string[]; verdict: { level: string; why: string[]; need?: string[] }; files: { name: string; url: string }[]; past: string[]; link: string; note: string };
@@ -106,7 +108,9 @@ export function SchedulePage() {
       <section className="content sch">
         {error ? <p className="status-banner status-banner--warning" onClick={() => setError("")}>{error}</p> : null}
         <SalesPanel key={sales ?? ""} focus={sales || undefined} ym={`${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`} onYm={(v) => setMonth(new Date(+v.slice(0, 4), +v.slice(5) - 1, 1))}>
-        <Fold title="📋 공고·계약 표" sub="열 눌러 정렬 · 검색 · 금액 필터 · 엑셀 받기 · 진행상태·메모"><BidTable /></Fold>
+        <Fold title="🧩 템플릿" sub="숏·롱_분류_번호 · 요약·규격 · 이름 누르면 오른쪽에 제작사례 영상 · 자동 틀은 바로 새 프로젝트">
+          <CaseTemplates list={items.flatMap((x) => (x.tpl ? [x.tpl] : []))} onShow={(t) => { const it = items.find((x) => x.id === "content:" + t.folder); if (it) setSel({ item: it, day: it.date }); else setError(`${t.code} 제작사례 영상을 달력에서 못 찾았어요 (${t.folder})`); }} /></Fold>
+        <div style={{ marginTop: 6 }}><Fold title="📋 공고·계약 표" sub="열 눌러 정렬 · 검색 · 금액 필터 · 엑셀 받기 · 진행상태·메모"><BidTable /></Fold></div>
         <div style={{ marginTop: 6 }}><Fold title="🥊 경쟁사" sub="최근 2년 낙찰기업 · 수주액 순 · 🔒 같은 부서 2년 연속 · 누르면 표가 그 업체 계약만"><Rivals /></Fold></div>
         <div className="sch-row"><div className="sch-main" id="sales">
         <header className="sch-head">
@@ -126,7 +130,7 @@ export function SchedulePage() {
                 onClick={() => { setMemoDay(day); if (matchMedia("(max-width: 760px)").matches) setDayList(day); }} style={day === memoDay ? { outline: "2px solid #0e7490", outlineOffset: -2 } : undefined}>
                 <span className={`sch-num d${d.getDay()}${day === today ? " today" : ""}`}>{d.getDate()}{items.some((x) => x.id === "memo:" + day && x.memo) ? " 📝" : ""}</span>
                 {list.map((it) => (
-                  <button key={it.id} type="button" className={`sch-chip${Object.keys(it.posted ?? {}).length ? " posted" : ""}`} style={chipStyle(it)} data-st={stKey(it)} title={`${it.lane} · ${it.status}`}
+                  <button key={it.id} type="button" className={`sch-chip${Object.keys(it.posted ?? {}).length ? " posted" : ""}${it.auto ? "" : " mine"}`} style={chipStyle(it)} data-st={stKey(it)} title={`${it.lane} · ${it.status}`}
                     onClick={(e) => { e.stopPropagation(); pick(it, day); }}><ChipText it={it} /><PlatLogos it={it} /></button>
                 ))}
               </div>
@@ -313,10 +317,10 @@ function Publish({ id, title }: { id: string; title: string }) {
   };
   const last = rows[0];
   return (
-    <div style={{ border: "2px solid #16a34a", borderRadius: 8, padding: 10, display: "grid", gap: 6 }}>
+    <div style={{ border: "2px solid #16a34a", borderRadius: 8, padding: 10, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, minWidth: 0 }}>
       <b>🚀 승인하고 발행</b>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 10px", fontSize: 13 }}>
-        {ts.map((x) => <label key={x.key}><input type="checkbox" checked={to.includes(x.key)} onChange={(e) => setTo(e.target.checked ? [...to, x.key] : to.filter((k) => k !== x.key))} /> {x.name}</label>)}
+      <div style={{ display: "grid", gap: 3, fontSize: 13 }}>
+        {ts.map((x) => <label key={x.key} style={{ display: "flex", alignItems: "flex-start", gap: 4, overflowWrap: "anywhere" }}><input type="checkbox" checked={to.includes(x.key)} onChange={(e) => setTo(e.target.checked ? [...to, x.key] : to.filter((k) => k !== x.key))} /> {x.name}</label>)}
         {!ts.length ? <small style={{ color: "#94a3b8" }}>연결된 채널을 불러오는 중…</small> : null}
       </div>
       <input value={t} placeholder="제목" onChange={(e) => setT(e.target.value)} />
@@ -348,7 +352,9 @@ function PlatLogos({ it }: { it: Item }) {
 // 📺 콘텐츠 채널 배지 (제목 앞, 색 바탕): 마음서재 = 보라, 그 밖 = 부산아입니꺼 파랑 (2026-12-11 대표)
 const channelOf = (it: Item) => it.id.startsWith("content:") ? (/마음서재/.test(it.id + it.title + (it.folder || "")) ? "마음서재" : "부산아입니꺼") : "";
 const CH_COLOR: Record<string, string> = { "마음서재": "#7c3aed", "부산아입니꺼": "#0369a1" };
-const ChannelTag = ({ it, size = 10 }: { it: Item; size?: number }) => { const ch = channelOf(it); return ch ? <span className="sch-chtag" style={{ display: "inline-block", background: CH_COLOR[ch], color: "#fff", fontSize: size, fontWeight: 700, lineHeight: 1.45, padding: "0 5px", borderRadius: 4, marginRight: 3, verticalAlign: "middle", whiteSpace: "nowrap" }}>{ch}</span> : null; };
+const ChannelTag = ({ it, size = 10 }: { it: Item; size?: number }) => { const ch = channelOf(it); return ch ? <span className="sch-chtag" style={{ display: "inline-block", background: CH_COLOR[ch], color: "#fff", fontSize: size, fontWeight: 700, lineHeight: 1.45, padding: "0 5px", borderRadius: 4, marginRight: 3, verticalAlign: "middle", whiteSpace: "nowrap" }}>{ch}{postKind(it)}</span> : null; };
+// T = 궁금증 텍스트 글 · P = 사진 모음 앨범 · 표시 없음 = 영상·릴스 (2026-12-15 대표)
+const postKind = (it: Item) => { const x = it as Item & { text?: boolean; photos?: unknown[] }; return x.text ? " T" : (x.photos?.length ?? 0) > 1 ? " P" : /\/글/.test(it.folder || "") ? " T" : ""; };
 const bareTitle = (it: Item) => channelOf(it) ? it.title.replace(/^\[(마음서재|부산아입니꺼)\]\s*/, "") : it.title;  // 배지와 겹치는 [채널] 머리말은 뺌
 
 function ChipText({ it }: { it: Item }) {

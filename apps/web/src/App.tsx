@@ -45,7 +45,7 @@ import { REQUIRED_API_VERSION, fetchApiVersion } from "./apiVersion";
 import { ProductionPanel } from "./components/ProductionPanel";
 import { ProductionSetupPanel } from "./components/ProductionSetupPanel";
 import { ShopReferenceBlock } from "./components/CutTools";
-import { KIND_META, KindBadge, ProjectDashboard, SampleView, caseTemplateName, kindOf } from "./components/ProjectDashboard";
+import { KIND_META, KindBadge, ProjectDashboard, SampleView, kindOf } from "./components/ProjectDashboard";
 import { shoppingApi } from "./shoppingApi";
 import { ProjectWorkflow } from "./components/ProjectWorkflow";
 import { ReferenceAnalysisPanel } from "./components/ReferenceAnalysisPanel";
@@ -1023,9 +1023,9 @@ export default function App() {
               <SampleView project={selectedProject} />
             ) : (
             <>
-            {caseTemplateName(selectedProject.settings_snapshot.case_template) && (
+            {!!selectedProject.settings_snapshot.case_template && (
               <div style={{ margin: "0 0 12px", padding: "10px 14px", borderRadius: 8, background: KIND_META.template.bg, border: "1px solid #c4b5fd", color: "#5b21b6", fontSize: "0.85rem", lineHeight: 1.6 }}>
-                🧩 <b>{caseTemplateName(selectedProject.settings_snapshot.case_template)}</b> 템플릿 프로젝트예요. 원본은 프로젝트 폴더 <code>case/src/</code> 에 넣고 <code>case/spec.json</code> 을 채운 뒤 preview → render 하면 <code>final.mp4</code> 가 나와요 (운영/쇼츠_기본규칙.md 끝 「제작사례 템플릿」 순서).
+                🧩 <b>{String(selectedProject.settings_snapshot.case_template_name ?? selectedProject.settings_snapshot.case_template)}</b> 템플릿 프로젝트예요. 원본은 프로젝트 폴더 <code>case/src/</code> 에 넣고 <code>case/spec.json</code> 을 채운 뒤 preview → render 하면 <code>final.mp4</code> 가 나와요 (운영/쇼츠_기본규칙.md 「제작템플릿」 순서).
               </div>
             )}
             {apiOutdated && (
