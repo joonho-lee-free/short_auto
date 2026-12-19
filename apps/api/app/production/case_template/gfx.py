@@ -10,7 +10,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFo
 
 from app.core.paths import find_repo_root
 
-W, H, FPS = 1080, 1920, 30
+W, H, FPS = 1080, 1920, 24  # 2026-12-19 대표: 30fps 릴스가 인스타에서 자주 처리 실패 → 기본 24
 WHITE = (255, 255, 255); YEL = (255, 225, 77); DARK = (12, 12, 16); CORAL = (255, 77, 90)
 THEME = {"gold": (240, 196, 110), "accent": (214, 40, 48), "deep": (150, 22, 30)}
 
